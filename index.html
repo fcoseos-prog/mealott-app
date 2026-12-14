@@ -1,0 +1,2456 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1A6B3C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Mealott" />
+  <title>Mealott · Menú Semanal y Ahorro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg-cream: #F3EFE6;
+      --bg-ivory: #FAF8F3;
+      --surface-white: #FFFFFF;
+      --border-sand: #E5E0D5;
+      --text-forest: #1B241E;
+      --text-muted: #646B65;
+      --accent-green: #1A6B3C;
+      --accent-green-dark: #14532F;
+      --accent-mint-pill: #E4F2E9;
+      --accent-amber: #E89B2D;
+      --bird-sage: #84C39B;
+      --danger-red: #B84A32;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-forest);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .mb-card {
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-sand);
+      border-radius: 22px;
+      box-shadow: 0 2px 10px rgba(27, 36, 30, 0.035);
+    }
+
+    .mb-card-ivory {
+      background-color: var(--bg-ivory);
+      border: 1px solid var(--border-sand);
+      border-radius: 18px;
+    }
+
+    .mb-pill-green {
+      background-color: var(--accent-mint-pill);
+      color: var(--accent-green);
+    }
+
+    .mb-circle-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      border: 1.75px solid #C9C3B6;
+      background-color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .mb-circle-check:checked {
+      background-color: var(--accent-green);
+      border-color: var(--accent-green);
+    }
+
+    .mb-circle-check:checked::after {
+      content: "";
+      width: 6px;
+      height: 10px;
+      border: solid #FFFFFF;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg) translate(-0.5px, -0.5px);
+    }
+
+    input[type="range"].mb-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 9999px;
+      background: #E2DCD0;
+      outline: none;
+    }
+
+    input[type="range"].mb-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(27, 36, 30, 0.25);
+      cursor: pointer;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: toastIn 0.2s ease forwards;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="min-h-screen flex flex-col items-center">
+    <main id="main-content" class="w-full max-w-[440px] px-4 pt-4 pb-28 space-y-4"></main>
+
+    <!-- Bottom Navigation Bar (Plan / Compras / Ajustes) -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 flex justify-center pointer-events-none">
+      <div class="w-full max-w-[440px] bg-[#FAF8F3]/95 backdrop-blur-md border-t border-[#E5E0D5] px-4 py-2 pointer-events-auto flex items-center justify-around">
+        <button id="nav-plan" onclick="switchTab('plan')" class="flex flex-col items-center gap-1 py-1 px-4 rounded-2xl transition">
+          <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+          <span class="text-[11px] font-bold tracking-tight">Plan</span>
+        </button>
+
+        <button id="nav-compras" onclick="switchTab('compras')" class="flex flex-col items-center gap-1 py-1 px-4 rounded-2xl transition relative">
+          <div class="relative">
+            <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+            <span id="nav-compras-badge" class="hidden -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#1A6B3C] text-white text-[10px] font-extrabold items-center justify-center">0</span>
+          </div>
+          <span class="text-[11px] font-bold tracking-tight">Compras</span>
+        </button>
+
+        <button id="nav-ajustes" onclick="switchTab('ajustes')" class="flex flex-col items-center gap-1 py-1 px-4 rounded-2xl transition">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <span class="text-[11px] font-bold tracking-tight">Ajustes</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden toast-anim bg-[#1B241E] text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+
+    <!-- MODAL: Swap Meal -->
+    <div id="modal-swap" class="fixed inset-0 z-50 hidden bg-[#1B241E]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+      <div class="bg-[#FAF8F3] w-full max-w-[440px] rounded-t-[28px] sm:rounded-[28px] max-h-[84vh] flex flex-col shadow-2xl border border-[#E5E0D5] overflow-hidden">
+        <div class="px-5 py-4 bg-white border-b border-[#E5E0D5] flex items-center justify-between">
+          <div>
+            <h3 id="modal-swap-title" class="text-base font-extrabold text-[#1B241E]">Cambiar comida</h3>
+            <p id="modal-swap-subtitle" class="text-xs text-[#646B65]"></p>
+          </div>
+          <button onclick="closeModal('modal-swap')" class="w-8 h-8 rounded-full bg-[#F3EFE6] text-[#1B241E] flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div id="modal-swap-list" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: Create / Edit Recipe -->
+    <div id="modal-recipe" class="fixed inset-0 z-50 hidden bg-[#1B241E]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+      <div class="bg-[#FAF8F3] w-full max-w-[440px] rounded-t-[28px] sm:rounded-[28px] max-h-[88vh] flex flex-col shadow-2xl border border-[#E5E0D5] overflow-hidden">
+        <div class="px-5 py-4 bg-white border-b border-[#E5E0D5] flex items-center justify-between">
+          <h3 id="modal-rec-title" class="text-base font-extrabold text-[#1B241E]">Nueva receta casera</h3>
+          <button onclick="closeModal('modal-recipe')" class="w-8 h-8 rounded-full bg-[#F3EFE6] text-[#1B241E] flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <form id="form-recipe" class="p-5 overflow-y-auto space-y-3.5 flex-1">
+          <input type="hidden" id="rec-id">
+          <div>
+            <label class="block text-xs font-bold text-[#1B241E] mb-1">Nombre del plato</label>
+            <input type="text" id="rec-name" required placeholder="Ej. Arroz salteado con pollo y zanahoria"
+              class="w-full rounded-xl bg-white border border-[#E5E0D5] px-3 py-2.5 text-sm focus:outline-none focus:border-[#1A6B3C]">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-[#1B241E] mb-1">Momento</label>
+              <select id="rec-type" class="w-full rounded-xl bg-white border border-[#E5E0D5] px-3 py-2.5 text-sm">
+                <option value="desayuno">Desayuno</option>
+                <option value="comida">Comida</option>
+                <option value="cena">Cena</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#1B241E] mb-1">Tiempo (min)</label>
+              <input type="number" id="rec-time" min="2" max="180" value="20" required
+                class="w-full rounded-xl bg-white border border-[#E5E0D5] px-3 py-2.5 text-sm">
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-bold text-[#1B241E] pt-0.5 cursor-pointer">
+            <input type="checkbox" id="rec-batch" checked class="rounded text-[#1A6B3C] focus:ring-[#1A6B3C]">
+            Apta para Batch Cooking (cocinar doble y repetir al día siguiente)
+          </label>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-bold text-[#1B241E]">Ingredientes (por 1 persona)</label>
+              <button type="button" onclick="addRecipeIngredientRow()" class="text-xs font-bold text-[#1A6B3C] flex items-center gap-1">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ingrediente
+              </button>
+            </div>
+            <div id="rec-ingredients-container" class="space-y-2"></div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#1B241E] mb-1">Notas (opcional)</label>
+            <input type="text" id="rec-notes" placeholder="Ej. Añadir especias al gusto"
+              class="w-full rounded-xl bg-white border border-[#E5E0D5] px-3 py-2 text-xs">
+          </div>
+          <div class="pt-2 flex gap-2">
+            <button type="button" onclick="closeModal('modal-recipe')" class="flex-1 py-2.5 rounded-xl bg-[#EAE4D7] text-[#1B241E] text-sm font-bold">Cancelar</button>
+            <button type="submit" id="modal-rec-submit" class="flex-1 py-2.5 rounded-xl bg-[#1A6B3C] text-white text-sm font-bold">Guardar receta</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: Create / Edit Ingredient Prices -->
+    <div id="modal-ingredient" class="fixed inset-0 z-50 hidden bg-[#1B241E]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+      <div class="bg-[#FAF8F3] w-full max-w-[440px] rounded-t-[28px] sm:rounded-[28px] max-h-[88vh] flex flex-col shadow-2xl border border-[#E5E0D5] overflow-hidden">
+        <div class="px-5 py-4 bg-white border-b border-[#E5E0D5] flex items-center justify-between">
+          <h3 id="modal-ing-title" class="text-base font-extrabold text-[#1B241E]">Ingrediente y precios</h3>
+          <button onclick="closeModal('modal-ingredient')" class="w-8 h-8 rounded-full bg-[#F3EFE6] text-[#1B241E] flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <form id="form-ingredient" class="p-5 overflow-y-auto space-y-3 flex-1">
+          <input type="hidden" id="ing-id">
+          <div>
+            <label class="block text-xs font-bold text-[#1B241E] mb-1">Nombre del producto</label>
+            <input type="text" id="ing-name" required placeholder="Ej. Pechuga de pollo"
+              class="w-full rounded-xl bg-white border border-[#E5E0D5] px-3 py-2 text-sm">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-[#1B241E] mb-1">Sección</label>
+              <select id="ing-category" class="w-full rounded-xl bg-white border border-[#E5E0D5] px-3 py-2 text-sm">
+                <option value="Frutas y verduras">Frutas y verduras</option>
+                <option value="Carnes y pescados">Carnes y pescados</option>
+                <option value="Lácteos y huevos">Lácteos y huevos</option>
+                <option value="Despensa y granos">Despensa y granos</option>
+                <option value="Panadería y otros">Panadería y otros</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#1B241E] mb-1">Súper principal</label>
+              <select id="ing-super" class="w-full rounded-xl bg-white border border-[#E5E0D5] px-3 py-2 text-sm">
+                <option value="Mercadona">Mercadona</option>
+                <option value="Aldi">Aldi</option>
+                <option value="Carrefour">Carrefour</option>
+                <option value="Esclat">Esclat</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-[#1B241E] mb-1">Formato envase</label>
+              <input type="number" step="any" min="1" id="ing-pack-size" required placeholder="500"
+                class="w-full rounded-xl bg-white border border-[#E5E0D5] px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#1B241E] mb-1">Unidad</label>
+              <select id="ing-unit" class="w-full rounded-xl bg-white border border-[#E5E0D5] px-3 py-2 text-sm">
+                <option value="g">g</option>
+                <option value="ml">ml</option>
+                <option value="ud">ud</option>
+              </select>
+            </div>
+          </div>
+          <div class="pt-1">
+            <label class="block text-xs font-bold text-[#1B241E] mb-1.5">Precio del envase por supermercado (€)</label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-white rounded-xl border border-[#E5E0D5] p-2">
+                <span class="block text-[10px] font-bold text-[#646B65]">Mercadona (€)</span>
+                <input type="number" step="0.01" min="0.05" id="ing-price-Mercadona" required class="w-full text-sm font-extrabold text-[#1B241E] focus:outline-none mt-0.5">
+              </div>
+              <div class="bg-white rounded-xl border border-[#E5E0D5] p-2">
+                <span class="block text-[10px] font-bold text-[#646B65]">Aldi (€)</span>
+                <input type="number" step="0.01" min="0.05" id="ing-price-Aldi" required class="w-full text-sm font-extrabold text-[#1B241E] focus:outline-none mt-0.5">
+              </div>
+              <div class="bg-white rounded-xl border border-[#E5E0D5] p-2">
+                <span class="block text-[10px] font-bold text-[#646B65]">Carrefour (€)</span>
+                <input type="number" step="0.01" min="0.05" id="ing-price-Carrefour" required class="w-full text-sm font-extrabold text-[#1B241E] focus:outline-none mt-0.5">
+              </div>
+              <div class="bg-white rounded-xl border border-[#E5E0D5] p-2">
+                <span class="block text-[10px] font-bold text-[#646B65]">Esclat (€)</span>
+                <input type="number" step="0.01" min="0.05" id="ing-price-Esclat" required class="w-full text-sm font-extrabold text-[#1B241E] focus:outline-none mt-0.5">
+              </div>
+            </div>
+          </div>
+          <div class="pt-2 flex gap-2">
+            <button type="button" onclick="closeModal('modal-ingredient')" class="flex-1 py-2.5 rounded-xl bg-[#EAE4D7] text-[#1B241E] text-sm font-bold">Cancelar</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1A6B3C] text-white text-sm font-bold">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: Export / Import JSON Backup for Couple Sync -->
+    <div id="modal-backup" class="fixed inset-0 z-50 hidden bg-[#1B241E]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+      <div class="bg-[#FAF8F3] w-full max-w-[440px] rounded-t-[28px] sm:rounded-[28px] p-5 shadow-2xl border border-[#E5E0D5] space-y-3.5">
+        <div class="flex items-center justify-between border-b border-[#E5E0D5] pb-3">
+          <div>
+            <h3 class="text-base font-extrabold text-[#1B241E]">Respaldo y compartir en pareja</h3>
+            <p class="text-xs text-[#646B65] mt-0.5">Exporta o pega este código para sincronizar precios, despensa y menú</p>
+          </div>
+          <button onclick="closeModal('modal-backup')" class="w-8 h-8 rounded-full bg-[#F3EFE6] text-[#1B241E] flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="button" onclick="prepareExportBackup()"
+            class="flex-1 py-2 rounded-xl bg-[#E4F2E9] text-[#1A6B3C] text-xs font-extrabold flex items-center justify-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Generar copia
+          </button>
+          <button type="button" onclick="copyBackupText()"
+            class="flex-1 py-2 rounded-xl bg-white border border-[#E5E0D5] text-[#1B241E] text-xs font-extrabold flex items-center justify-center gap-1.5">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar JSON
+          </button>
+        </div>
+
+        <textarea id="backup-json-area" rows="6" placeholder='Pulsa "Generar copia" para exportar o pega aquí un JSON exportado y pulsa "Importar"...'
+          class="w-full rounded-2xl bg-white border border-[#E5E0D5] p-3 text-[11px] font-mono text-[#1B241E] focus:outline-none focus:border-[#1A6B3C]"></textarea>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeModal('modal-backup')" class="px-4 py-2.5 rounded-xl bg-[#EAE4D7] text-[#1B241E] text-xs font-bold">Cerrar</button>
+          <button type="button" onclick="importBackupFromArea()" class="flex-1 py-2.5 rounded-xl bg-[#1A6B3C] text-white text-xs font-bold">
+            Importar y aplicar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'mealbird_couple_spain_v3';
+    const SUPERMARKETS = ['Mercadona', 'Aldi', 'Carrefour', 'Esclat'];
+
+    const DAYS = [
+      { key: 'lun', short: 'L', label: 'Lun', full: 'Lunes' },
+      { key: 'mar', short: 'M', label: 'Mar', full: 'Martes' },
+      { key: 'mie', short: 'X', label: 'Mié', full: 'Miércoles' },
+      { key: 'jue', short: 'J', label: 'Jue', full: 'Jueves' },
+      { key: 'vie', short: 'V', label: 'Vie', full: 'Viernes' },
+      { key: 'sab', short: 'S', label: 'Sáb', full: 'Sábado' },
+      { key: 'dom', short: 'D', label: 'Dom', full: 'Domingo' }
+    ];
+
+    const MEAL_SLOTS = [
+      { key: 'desayuno', label: 'Desayuno' },
+      { key: 'comida', label: 'Comida' },
+      { key: 'cena', label: 'Cena' }
+    ];
+
+    const CATEGORIES = [
+      'Frutas y verduras',
+      'Carnes y pescados',
+      'Lácteos y huevos',
+      'Despensa y granos',
+      'Panadería y otros'
+    ];
+
+    const DEFAULT_INGREDIENTS = [
+      { id: 'ing_avena', name: 'Copos de avena suaves', category: 'Despensa y granos', packSize: 500, unit: 'g', packPrice: 1.15, supermarket: 'Mercadona', prices: { Mercadona: 1.15, Aldi: 1.05, Carrefour: 1.25, Esclat: 1.29 } },
+      { id: 'ing_leche', name: 'Leche entera / semi', category: 'Lácteos y huevos', packSize: 1000, unit: 'ml', packPrice: 0.92, supermarket: 'Mercadona', prices: { Mercadona: 0.92, Aldi: 0.89, Carrefour: 0.96, Esclat: 0.99 } },
+      { id: 'ing_platano', name: 'Plátano de Canarias', category: 'Frutas y verduras', packSize: 1000, unit: 'g', packPrice: 1.89, supermarket: 'Aldi', prices: { Mercadona: 1.99, Aldi: 1.79, Carrefour: 2.05, Esclat: 2.09 } },
+      { id: 'ing_pan_molde', name: 'Pan de molde integral', category: 'Panadería y otros', packSize: 450, unit: 'g', packPrice: 1.35, supermarket: 'Carrefour', prices: { Mercadona: 1.38, Aldi: 1.25, Carrefour: 1.32, Esclat: 1.45 } },
+      { id: 'ing_huevos', name: 'Huevos camperos (docena)', category: 'Lácteos y huevos', packSize: 12, unit: 'ud', packPrice: 2.65, supermarket: 'Aldi', prices: { Mercadona: 2.75, Aldi: 2.55, Carrefour: 2.85, Esclat: 2.95 } },
+      { id: 'ing_tomate_trit', name: 'Tomate natural triturado', category: 'Despensa y granos', packSize: 400, unit: 'g', packPrice: 0.85, supermarket: 'Mercadona', prices: { Mercadona: 0.85, Aldi: 0.79, Carrefour: 0.90, Esclat: 0.95 } },
+      { id: 'ing_aceite_oliva', name: 'Aceite de oliva virgen extra', category: 'Despensa y granos', packSize: 1000, unit: 'ml', packPrice: 7.90, supermarket: 'Esclat', prices: { Mercadona: 8.15, Aldi: 7.75, Carrefour: 8.20, Esclat: 7.85 } },
+      { id: 'ing_yogur_nat', name: 'Yogur natural sin azúcar', category: 'Lácteos y huevos', packSize: 500, unit: 'g', packPrice: 1.10, supermarket: 'Aldi', prices: { Mercadona: 1.15, Aldi: 1.02, Carrefour: 1.18, Esclat: 1.20 } },
+      { id: 'ing_fresas_manzana', name: 'Manzanas Fuji / Golden', category: 'Frutas y verduras', packSize: 1000, unit: 'g', packPrice: 1.95, supermarket: 'Esclat', prices: { Mercadona: 2.05, Aldi: 1.85, Carrefour: 2.10, Esclat: 1.92 } },
+      { id: 'ing_cafe_molido', name: 'Café molido mezcla / natural', category: 'Despensa y granos', packSize: 250, unit: 'g', packPrice: 2.40, supermarket: 'Carrefour', prices: { Mercadona: 2.45, Aldi: 2.25, Carrefour: 2.35, Esclat: 2.55 } },
+
+      { id: 'ing_lentejas', name: 'Lentejas pardinas secas', category: 'Despensa y granos', packSize: 1000, unit: 'g', packPrice: 1.75, supermarket: 'Mercadona', prices: { Mercadona: 1.75, Aldi: 1.65, Carrefour: 1.85, Esclat: 1.89 } },
+      { id: 'ing_garbanzos', name: 'Garbanzos cocidos bote', category: 'Despensa y granos', packSize: 400, unit: 'g', packPrice: 0.88, supermarket: 'Aldi', prices: { Mercadona: 0.92, Aldi: 0.82, Carrefour: 0.95, Esclat: 0.98 } },
+      { id: 'ing_arroz', name: 'Arroz redondo grano largo', category: 'Despensa y granos', packSize: 1000, unit: 'g', packPrice: 1.35, supermarket: 'Mercadona', prices: { Mercadona: 1.35, Aldi: 1.25, Carrefour: 1.42, Esclat: 1.45 } },
+      { id: 'ing_pasta', name: 'Macarrones / espirales', category: 'Despensa y granos', packSize: 500, unit: 'g', packPrice: 0.95, supermarket: 'Aldi', prices: { Mercadona: 0.98, Aldi: 0.89, Carrefour: 1.02, Esclat: 1.05 } },
+      { id: 'ing_pollo', name: 'Contramuslos de pollo', category: 'Carnes y pescados', packSize: 650, unit: 'g', packPrice: 3.45, supermarket: 'Mercadona', prices: { Mercadona: 3.45, Aldi: 3.30, Carrefour: 3.65, Esclat: 3.70 } },
+      { id: 'ing_pechuga_pavo', name: 'Pechuga de pavo / pollo filetes', category: 'Carnes y pescados', packSize: 500, unit: 'g', packPrice: 3.60, supermarket: 'Carrefour', prices: { Mercadona: 3.75, Aldi: 3.49, Carrefour: 3.55, Esclat: 3.85 } },
+      { id: 'ing_merluza', name: 'Filetes de merluza', category: 'Carnes y pescados', packSize: 400, unit: 'g', packPrice: 3.95, supermarket: 'Esclat', prices: { Mercadona: 4.10, Aldi: 3.85, Carrefour: 4.15, Esclat: 3.90 } },
+      { id: 'ing_atun', name: 'Atún claro al natural (pack 3)', category: 'Carnes y pescados', packSize: 240, unit: 'g', packPrice: 2.35, supermarket: 'Mercadona', prices: { Mercadona: 2.35, Aldi: 2.19, Carrefour: 2.45, Esclat: 2.50 } },
+      { id: 'ing_patata', name: 'Patatas para cocer / freír', category: 'Frutas y verduras', packSize: 2000, unit: 'g', packPrice: 2.50, supermarket: 'Aldi', prices: { Mercadona: 2.65, Aldi: 2.39, Carrefour: 2.70, Esclat: 2.75 } },
+      { id: 'ing_cebolla', name: 'Cebolla dulce / blanca', category: 'Frutas y verduras', packSize: 1000, unit: 'g', packPrice: 1.45, supermarket: 'Mercadona', prices: { Mercadona: 1.45, Aldi: 1.35, Carrefour: 1.52, Esclat: 1.55 } },
+      { id: 'ing_zanahoria', name: 'Zanahorias manojo / bolsa', category: 'Frutas y verduras', packSize: 1000, unit: 'g', packPrice: 1.15, supermarket: 'Aldi', prices: { Mercadona: 1.20, Aldi: 1.09, Carrefour: 1.25, Esclat: 1.28 } },
+      { id: 'ing_calabacin', name: 'Calabacín fresco', category: 'Frutas y verduras', packSize: 600, unit: 'g', packPrice: 1.40, supermarket: 'Esclat', prices: { Mercadona: 1.49, Aldi: 1.35, Carrefour: 1.50, Esclat: 1.38 } },
+      { id: 'ing_brocoli', name: 'Brócoli fresco', category: 'Frutas y verduras', packSize: 500, unit: 'g', packPrice: 1.49, supermarket: 'Carrefour', prices: { Mercadona: 1.55, Aldi: 1.39, Carrefour: 1.45, Esclat: 1.59 } },
+      { id: 'ing_espinacas', name: 'Espinacas frescas bolsa', category: 'Frutas y verduras', packSize: 300, unit: 'g', packPrice: 1.35, supermarket: 'Esclat', prices: { Mercadona: 1.40, Aldi: 1.29, Carrefour: 1.42, Esclat: 1.32 } },
+      { id: 'ing_queso_fresco', name: 'Queso fresco batido / burgos', category: 'Lácteos y huevos', packSize: 250, unit: 'g', packPrice: 1.30, supermarket: 'Mercadona', prices: { Mercadona: 1.30, Aldi: 1.22, Carrefour: 1.38, Esclat: 1.42 } },
+      { id: 'ing_maiz_dulce', name: 'Maíz dulce lata', category: 'Despensa y granos', packSize: 285, unit: 'g', packPrice: 0.75, supermarket: 'Aldi', prices: { Mercadona: 0.78, Aldi: 0.69, Carrefour: 0.82, Esclat: 0.85 } },
+      { id: 'ing_ajo', name: 'Cabezas de ajo (malla 3)', category: 'Frutas y verduras', packSize: 250, unit: 'g', packPrice: 1.25, supermarket: 'Carrefour', prices: { Mercadona: 1.30, Aldi: 1.19, Carrefour: 1.22, Esclat: 1.35 } }
+    ];
+
+    const DEFAULT_RECIPES = [
+      {
+        id: 'rec_des_1',
+        name: 'Porridge de avena con plátano y canela',
+        type: 'desayuno',
+        prepTime: 8,
+        batchFriendly: false,
+        visual: 'bowl',
+        notes: 'Cocer a fuego suave removiendo hasta textura cremosa',
+        ingredients: [
+          { ingredientId: 'ing_avena', qty: 65 },
+          { ingredientId: 'ing_leche', qty: 220 },
+          { ingredientId: 'ing_platano', qty: 110 }
+        ]
+      },
+      {
+        id: 'rec_des_2',
+        name: 'Tostadas con tomate rallado y aceite',
+        type: 'desayuno',
+        prepTime: 7,
+        batchFriendly: false,
+        visual: 'toast',
+        notes: 'Pan tostado, tomate natural y un chorrito de AOVE',
+        ingredients: [
+          { ingredientId: 'ing_pan_molde', qty: 70 },
+          { ingredientId: 'ing_tomate_trit', qty: 60 },
+          { ingredientId: 'ing_aceite_oliva', qty: 10 },
+          { ingredientId: 'ing_cafe_molido', qty: 10 }
+        ]
+      },
+      {
+        id: 'rec_des_3',
+        name: 'Yogur natural con manzana y avena',
+        type: 'desayuno',
+        prepTime: 5,
+        batchFriendly: false,
+        visual: 'bowl',
+        notes: 'Manzana troceada por encima con toque crujiente',
+        ingredients: [
+          { ingredientId: 'ing_yogur_nat', qty: 150 },
+          { ingredientId: 'ing_fresas_manzana', qty: 130 },
+          { ingredientId: 'ing_avena', qty: 30 }
+        ]
+      },
+      {
+        id: 'rec_des_4',
+        name: 'Tostadas con huevo revuelto',
+        type: 'desayuno',
+        prepTime: 10,
+        batchFriendly: false,
+        visual: 'eggs',
+        notes: 'Huevo cuajado suave sobre pan integral',
+        ingredients: [
+          { ingredientId: 'ing_pan_molde', qty: 70 },
+          { ingredientId: 'ing_huevos', qty: 1 },
+          { ingredientId: 'ing_aceite_oliva', qty: 8 }
+        ]
+      },
+
+      {
+        id: 'rec_com_1',
+        name: 'Lentejas guisadas con verdura y patata',
+        type: 'comida',
+        prepTime: 35,
+        batchFriendly: true,
+        visual: 'bowl',
+        notes: 'Ideal para hacer olla grande y comer dos días',
+        ingredients: [
+          { ingredientId: 'ing_lentejas', qty: 85 },
+          { ingredientId: 'ing_patata', qty: 120 },
+          { ingredientId: 'ing_zanahoria', qty: 70 },
+          { ingredientId: 'ing_cebolla', qty: 60 },
+          { ingredientId: 'ing_aceite_oliva', qty: 12 }
+        ]
+      },
+      {
+        id: 'rec_com_2',
+        name: 'Arroz con pollo y verduras de temporada',
+        type: 'comida',
+        prepTime: 30,
+        batchFriendly: true,
+        visual: 'bowl',
+        notes: 'Saltear el pollo y verduras antes de incorporar el arroz',
+        ingredients: [
+          { ingredientId: 'ing_arroz', qty: 85 },
+          { ingredientId: 'ing_pollo', qty: 130 },
+          { ingredientId: 'ing_zanahoria', qty: 65 },
+          { ingredientId: 'ing_cebolla', qty: 60 },
+          { ingredientId: 'ing_aceite_oliva', qty: 12 }
+        ]
+      },
+      {
+        id: 'rec_com_3',
+        name: 'Pasta con tomate natural y atún',
+        type: 'comida',
+        prepTime: 18,
+        batchFriendly: true,
+        visual: 'pasta',
+        notes: 'Rápida, económica y muy saciante',
+        ingredients: [
+          { ingredientId: 'ing_pasta', qty: 95 },
+          { ingredientId: 'ing_tomate_trit', qty: 130 },
+          { ingredientId: 'ing_atun', qty: 65 },
+          { ingredientId: 'ing_aceite_oliva', qty: 10 }
+        ]
+      },
+      {
+        id: 'rec_com_4',
+        name: 'Garbanzos salteados con espinacas y huevo',
+        type: 'comida',
+        prepTime: 20,
+        batchFriendly: true,
+        visual: 'bowl',
+        notes: 'Rehogar espinacas con ajo, sumar garbanzos y coronar con huevo',
+        ingredients: [
+          { ingredientId: 'ing_garbanzos', qty: 140 },
+          { ingredientId: 'ing_espinacas', qty: 80 },
+          { ingredientId: 'ing_huevos', qty: 1 },
+          { ingredientId: 'ing_ajo', qty: 8 },
+          { ingredientId: 'ing_aceite_oliva', qty: 10 }
+        ]
+      },
+      {
+        id: 'rec_com_5',
+        name: 'Merluza al horno con patatas y cebolla',
+        type: 'comida',
+        prepTime: 32,
+        batchFriendly: false,
+        visual: 'fish',
+        notes: 'Hornear primero patatas y cebolla en rodajas y añadir merluza',
+        ingredients: [
+          { ingredientId: 'ing_merluza', qty: 150 },
+          { ingredientId: 'ing_patata', qty: 160 },
+          { ingredientId: 'ing_cebolla', qty: 70 },
+          { ingredientId: 'ing_aceite_oliva', qty: 12 }
+        ]
+      },
+
+      {
+        id: 'rec_cen_1',
+        name: 'Tortilla de calabacín con ensalada sencilla',
+        type: 'cena',
+        prepTime: 16,
+        batchFriendly: true,
+        visual: 'eggs',
+        notes: 'Pochar el calabacín picado antes de cuajar con huevo',
+        ingredients: [
+          { ingredientId: 'ing_huevos', qty: 2 },
+          { ingredientId: 'ing_calabacin', qty: 150 },
+          { ingredientId: 'ing_cebolla', qty: 50 },
+          { ingredientId: 'ing_aceite_oliva', qty: 10 }
+        ]
+      },
+      {
+        id: 'rec_cen_2',
+        name: 'Salteado de pavo con brócoli y patata',
+        type: 'cena',
+        prepTime: 20,
+        batchFriendly: true,
+        visual: 'bowl',
+        notes: 'Cortar el brócoli en ramilletes pequeños para cocción rápida',
+        ingredients: [
+          { ingredientId: 'ing_pechuga_pavo', qty: 130 },
+          { ingredientId: 'ing_brocoli', qty: 140 },
+          { ingredientId: 'ing_patata', qty: 100 },
+          { ingredientId: 'ing_aceite_oliva', qty: 10 }
+        ]
+      },
+      {
+        id: 'rec_cen_3',
+        name: 'Ensalada templada de garbanzos, atún y maíz',
+        type: 'cena',
+        prepTime: 10,
+        batchFriendly: false,
+        visual: 'bowl',
+        notes: 'Sin encender fogones, lista en 10 minutos',
+        ingredients: [
+          { ingredientId: 'ing_garbanzos', qty: 120 },
+          { ingredientId: 'ing_atun', qty: 65 },
+          { ingredientId: 'ing_maiz_dulce', qty: 70 },
+          { ingredientId: 'ing_tomate_trit', qty: 80 },
+          { ingredientId: 'ing_aceite_oliva', qty: 10 }
+        ]
+      },
+      {
+        id: 'rec_cen_4',
+        name: 'Revuelto de espinacas, ajo y queso fresco',
+        type: 'cena',
+        prepTime: 12,
+        batchFriendly: false,
+        visual: 'eggs',
+        notes: 'Cena ligera y rápida entre semana',
+        ingredients: [
+          { ingredientId: 'ing_huevos', qty: 2 },
+          { ingredientId: 'ing_espinacas', qty: 90 },
+          { ingredientId: 'ing_queso_fresco', qty: 60 },
+          { ingredientId: 'ing_aceite_oliva', qty: 8 }
+        ]
+      }
+    ];
+
+    let state = {
+      activeTab: 'plan', // 'plan' | 'compras' | 'ajustes'
+      selectedDay: 'mie',
+      budgetTarget: 65,
+      selectedSupermarkets: [...SUPERMARKETS],
+      batchCooking: true,
+      shoppingUnitMode: 'g', // 'g' | 'uds'
+      shoppingSuperFilter: 'ALL',
+      showTwoCostsInfo: false,
+      ajustesSubTab: 'precios', // 'precios' | 'despensa' | 'recetas'
+      priceSearch: '',
+      pantryStock: {},
+      ingredients: [],
+      recipes: [],
+      plan: {},
+      checkedItems: {}
+    };
+
+    let swapContext = null;
+
+    function normalizeSupermarketSelection(list) {
+      if (!Array.isArray(list)) return [...SUPERMARKETS];
+      const valid = list.filter(s => SUPERMARKETS.includes(s));
+      return valid.length ? valid : [...SUPERMARKETS];
+    }
+
+    function ensureIngredientPricesMap(ing) {
+      const base = Number(ing.packPrice) || 1.0;
+      const mainSup = SUPERMARKETS.includes(ing.supermarket) ? ing.supermarket : 'Mercadona';
+      const offsets = { Mercadona: 0, Aldi: -0.06, Carrefour: 0.04, Esclat: 0.07 };
+      const map = {};
+      SUPERMARKETS.forEach(sup => {
+        const rawVal = ing.prices && typeof ing.prices[sup] === 'number' && !Number.isNaN(ing.prices[sup])
+          ? ing.prices[sup]
+          : (sup === mainSup ? base : base * (1 + (offsets[sup] - offsets[mainSup])));
+        map[sup] = Math.max(0.05, Math.round(rawVal * 100) / 100);
+      });
+      ing.prices = map;
+      ing.supermarket = mainSup;
+      ing.packPrice = map[mainSup];
+      return ing;
+    }
+
+    function getIngredientPricingForSelectedSupers(ing) {
+      ensureIngredientPricesMap(ing);
+      const activeSupers = normalizeSupermarketSelection(state.selectedSupermarkets);
+      let bestSup = activeSupers[0];
+      let bestPrice = ing.prices[bestSup];
+
+      activeSupers.forEach(sup => {
+        const p = ing.prices[sup];
+        if (typeof p === 'number' && p < bestPrice) {
+          bestPrice = p;
+          bestSup = sup;
+        }
+      });
+
+      return { price: bestPrice, supermarket: bestSup };
+    }
+
+    function formatSelectedSupermarketsLabel() {
+      const active = normalizeSupermarketSelection(state.selectedSupermarkets);
+      if (active.length === SUPERMARKETS.length) return 'Todos los súpers';
+      if (active.length === 1) return active[0];
+      return active.join(' + ');
+    }
+
+    function createEmptyPlan(defaultDiners = 2) {
+      const p = {};
+      DAYS.forEach(d => {
+        p[d.key] = {
+          desayuno: { recipeId: null, diners: defaultDiners, locked: false, isLeftover: false },
+          comida: { recipeId: null, diners: defaultDiners, locked: false, isLeftover: false },
+          cena: { recipeId: null, diners: defaultDiners, locked: false, isLeftover: false }
+        };
+      });
+      return p;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const migratedSupers = Array.isArray(parsed.selectedSupermarkets)
+            ? parsed.selectedSupermarkets
+            : (parsed.supermarketFilter && parsed.supermarketFilter !== 'Todos'
+                ? [parsed.supermarketFilter]
+                : [...SUPERMARKETS]);
+
+          const loadedIngs = (parsed.ingredients?.length ? parsed.ingredients : JSON.parse(JSON.stringify(DEFAULT_INGREDIENTS)))
+            .map(ensureIngredientPricesMap);
+
+          state = {
+            ...state,
+            ...parsed,
+            selectedSupermarkets: normalizeSupermarketSelection(migratedSupers),
+            pantryStock: (parsed.pantryStock && typeof parsed.pantryStock === 'object') ? parsed.pantryStock : {},
+            ingredients: loadedIngs,
+            recipes: parsed.recipes?.length ? parsed.recipes : JSON.parse(JSON.stringify(DEFAULT_RECIPES))
+          };
+          if (!state.plan || !state.plan.lun) {
+            state.plan = createEmptyPlan(2);
+            runBudgetOptimizer(true);
+          }
+          return;
+        }
+      } catch (e) {
+        console.warn('Error cargando estado inicial:', e);
+      }
+
+      state.ingredients = JSON.parse(JSON.stringify(DEFAULT_INGREDIENTS)).map(ensureIngredientPricesMap);
+      state.recipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+      state.plan = createEmptyPlan(2);
+      runBudgetOptimizer(true);
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    function getIngredientById(id) {
+      return state.ingredients.find(i => i.id === id);
+    }
+
+    function getRecipeById(id) {
+      return state.recipes.find(r => r.id === id);
+    }
+
+    function formatEuro(val) {
+      return (Number(val) || 0).toFixed(2).replace('.', ',') + ' €';
+    }
+
+    function formatQty(qty, unit) {
+      const rounded = Math.round(qty * 10) / 10;
+      if (unit === 'ud') {
+        return `${rounded} ${rounded === 1 ? 'ud' : 'uds'}`;
+      }
+      if (unit === 'g' && rounded >= 1000) {
+        return `${(rounded / 1000).toFixed(2).replace('.', ',')} kg`;
+      }
+      if (unit === 'ml' && rounded >= 1000) {
+        return `${(rounded / 1000).toFixed(2).replace('.', ',')} L`;
+      }
+      return `${rounded} ${unit}`;
+    }
+
+    function getRecipeProportionalCostPerServing(recipe) {
+      if (!recipe || !Array.isArray(recipe.ingredients)) return 0;
+      return recipe.ingredients.reduce((sum, item) => {
+        const ing = getIngredientById(item.ingredientId);
+        if (!ing || !ing.packSize) return sum;
+        const { price } = getIngredientPricingForSelectedSupers(ing);
+        return sum + (item.qty / ing.packSize) * price;
+      }, 0);
+    }
+
+    function evaluatePlan(planObj) {
+      const aggregatedNeeds = {};
+      let totalRations = 0;
+
+      DAYS.forEach(day => {
+        MEAL_SLOTS.forEach(slot => {
+          const cell = planObj[day.key]?.[slot.key];
+          if (!cell || cell.diners <= 0 || !cell.recipeId) return;
+          const recipe = getRecipeById(cell.recipeId);
+          if (!recipe) return;
+
+          totalRations += cell.diners;
+          recipe.ingredients.forEach(item => {
+            const totalItemQty = item.qty * cell.diners;
+            aggregatedNeeds[item.ingredientId] = (aggregatedNeeds[item.ingredientId] || 0) + totalItemQty;
+          });
+        });
+      });
+
+      let realCheckoutCost = 0;
+      let proportionalUsedCost = 0;
+      let pantrySavedCheckoutCost = 0;
+      const shoppingList = [];
+      const pantryItems = [];
+
+      Object.keys(aggregatedNeeds).forEach(ingId => {
+        const ing = getIngredientById(ingId);
+        if (!ing) return;
+
+        const { price: activePackPrice, supermarket: cheapestSup } = getIngredientPricingForSelectedSupers(ing);
+        const neededQty = aggregatedNeeds[ingId];
+        const packsToBuy = Math.ceil(neededQty / ing.packSize);
+        const totalBoughtQty = packsToBuy * ing.packSize;
+        const lineCheckoutCost = packsToBuy * activePackPrice;
+        const lineConsumedCost = (neededQty / ing.packSize) * activePackPrice;
+        const leftoverQty = Math.max(0, totalBoughtQty - neededQty);
+        const inPantry = Boolean(state.pantryStock[ingId]);
+
+        if (inPantry) {
+          pantrySavedCheckoutCost += lineCheckoutCost;
+          pantryItems.push({
+            ingredient: ing,
+            activePackPrice,
+            cheapestSup,
+            neededQty: Math.round(neededQty * 10) / 10,
+            packsToBuy,
+            lineCheckoutCost
+          });
+          return;
+        }
+
+        realCheckoutCost += lineCheckoutCost;
+        proportionalUsedCost += lineConsumedCost;
+
+        shoppingList.push({
+          ingredient: ing,
+          activePackPrice,
+          cheapestSup,
+          neededQty: Math.round(neededQty * 10) / 10,
+          packsToBuy,
+          totalBoughtQty,
+          leftoverQty: Math.round(leftoverQty * 10) / 10,
+          lineCheckoutCost,
+          lineConsumedCost
+        });
+      });
+
+      shoppingList.sort((a, b) => {
+        const catDiff = CATEGORIES.indexOf(a.ingredient.category) - CATEGORIES.indexOf(b.ingredient.category);
+        if (catDiff !== 0) return catDiff;
+        return a.ingredient.name.localeCompare(b.ingredient.name);
+      });
+
+      return {
+        realCheckoutCost,
+        proportionalUsedCost,
+        pantrySavedCheckoutCost,
+        pantryItems,
+        totalRations,
+        shoppingList
+      };
+    }
+
+    function runBudgetOptimizer(silent = false) {
+      const target = Number(state.budgetTarget) || 65;
+      const useBatch = Boolean(state.batchCooking);
+      const activeSupers = normalizeSupermarketSelection(state.selectedSupermarkets);
+
+      const scoreRecipeBase = (recipe) => {
+        let cost = 0;
+        let superMatches = 0;
+        recipe.ingredients.forEach(item => {
+          const ing = getIngredientById(item.ingredientId);
+          if (ing && ing.packSize > 0) {
+            const { price, supermarket: bestSup } = getIngredientPricingForSelectedSupers(ing);
+            const effectiveFactor = state.pantryStock[ing.id] ? 0.05 : 1;
+            cost += ((item.qty / ing.packSize) * price) * effectiveFactor;
+            if (activeSupers.includes(bestSup) || activeSupers.includes(ing.supermarket)) {
+              superMatches++;
+            }
+          }
+        });
+        const matchRatio = recipe.ingredients.length ? superMatches / recipe.ingredients.length : 1;
+        return cost * (activeSupers.length === SUPERMARKETS.length ? 1 : (1.35 - 0.35 * matchRatio));
+      };
+
+      const breakfasts = state.recipes.filter(r => r.type === 'desayuno');
+      const lunches = state.recipes.filter(r => r.type === 'comida');
+      const dinners = state.recipes.filter(r => r.type === 'cena');
+
+      if (!breakfasts.length || !lunches.length || !dinners.length) return;
+
+      const pickWeighted = (pool, excludeIds = []) => {
+        const filtered = pool.filter(r => !excludeIds.includes(r.id));
+        const candidates = filtered.length ? filtered : pool;
+        const weights = candidates.map(r => 1 / Math.pow(Math.max(0.2, scoreRecipeBase(r)), 1.35));
+        const sum = weights.reduce((a, b) => a + b, 0);
+        let rnd = Math.random() * sum;
+        for (let i = 0; i < candidates.length; i++) {
+          rnd -= weights[i];
+          if (rnd <= 0) return candidates[i];
+        }
+        return candidates[candidates.length - 1];
+      };
+
+      let bestPlan = null;
+      let bestScore = Infinity;
+
+      for (let iter = 0; iter < 420; iter++) {
+        const candidate = JSON.parse(JSON.stringify(state.plan));
+        const usedLunchIds = [];
+        const usedDinnerIds = [];
+
+        const b1 = pickWeighted(breakfasts);
+        const b2 = pickWeighted(breakfasts, [b1.id]);
+        const b3 = pickWeighted(breakfasts, [b1.id, b2.id]);
+        const bRotation = [b1, b2, b1, b2, b3, b1, b3];
+
+        DAYS.forEach((day, idx) => {
+          const cell = candidate[day.key].desayuno;
+          if (!cell.locked && cell.diners > 0) {
+            cell.recipeId = bRotation[idx].id;
+            cell.isLeftover = false;
+          }
+        });
+
+        for (let dIdx = 0; dIdx < DAYS.length; dIdx++) {
+          const dayKey = DAYS[dIdx].key;
+
+          const lunchCell = candidate[dayKey].comida;
+          if (!lunchCell.locked && lunchCell.diners > 0 && !lunchCell.isLeftover) {
+            const chosenLunch = pickWeighted(lunches, usedLunchIds.slice(-3));
+            lunchCell.recipeId = chosenLunch.id;
+            lunchCell.isLeftover = false;
+            usedLunchIds.push(chosenLunch.id);
+
+            if (useBatch && chosenLunch.batchFriendly && dIdx + 1 < DAYS.length && Math.random() < 0.65) {
+              const nextLunch = candidate[DAYS[dIdx + 1].key].comida;
+              if (!nextLunch.locked && nextLunch.diners > 0) {
+                nextLunch.recipeId = chosenLunch.id;
+                nextLunch.isLeftover = true;
+              }
+            }
+          }
+
+          const dinnerCell = candidate[dayKey].cena;
+          if (!dinnerCell.locked && dinnerCell.diners > 0 && !dinnerCell.isLeftover) {
+            const chosenDinner = pickWeighted(dinners, usedDinnerIds.slice(-3));
+            dinnerCell.recipeId = chosenDinner.id;
+            dinnerCell.isLeftover = false;
+            usedDinnerIds.push(chosenDinner.id);
+
+            if (useBatch && chosenDinner.batchFriendly && dIdx + 1 < DAYS.length && Math.random() < 0.45) {
+              const nextDinner = candidate[DAYS[dIdx + 1].key].cena;
+              if (!nextDinner.locked && nextDinner.diners > 0) {
+                nextDinner.recipeId = chosenDinner.id;
+                nextDinner.isLeftover = true;
+              }
+            }
+          }
+        }
+
+        for (let dIdx = 0; dIdx < DAYS.length; dIdx++) {
+          const dayKey = DAYS[dIdx].key;
+          ['comida', 'cena'].forEach(slot => {
+            if (dIdx === 0) {
+              candidate[dayKey][slot].isLeftover = false;
+            } else {
+              const prevKey = DAYS[dIdx - 1].key;
+              if (candidate[dayKey][slot].recipeId !== candidate[prevKey][slot].recipeId) {
+                candidate[dayKey][slot].isLeftover = false;
+              }
+            }
+          });
+        }
+
+        const evalRes = evaluatePlan(candidate);
+        const cost = evalRes.realCheckoutCost;
+        let penalty = 0;
+        if (cost > target) {
+          penalty = Math.pow(cost - target, 2) * 16 + (cost - target) * 20;
+        } else {
+          const underGap = Math.max(0, target * 0.72 - cost);
+          penalty = underGap * 0.75;
+        }
+
+        if (penalty < bestScore) {
+          bestScore = penalty;
+          bestPlan = candidate;
+        }
+      }
+
+      if (bestPlan) {
+        state.plan = bestPlan;
+        saveState();
+        renderAll();
+        if (!silent) {
+          const finalEval = evaluatePlan(state.plan);
+          if (finalEval.realCheckoutCost > target) {
+            showToast(`Ajustado al mínimo posible (${formatEuro(finalEval.realCheckoutCost)}) · Revisa presupuesto`);
+          } else {
+            showToast(`Semana optimizada · Total en caja: ${formatEuro(finalEval.realCheckoutCost)}`);
+          }
+        }
+      }
+    }
+
+    function getBirdMascotSVG(size = 34) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 45C8 42 8 36 13 35C17 34 19 38 18 42" fill="#6BB386" stroke="#1B241E" stroke-width="2.3" stroke-linecap="round"/>
+          <ellipse cx="30" cy="39" rx="15" ry="12" fill="#84C39B" stroke="#1B241E" stroke-width="2.5"/>
+          <ellipse cx="32" cy="41" rx="8.5" ry="6.5" fill="#E4F2E9"/>
+          <circle cx="44" cy="28" r="10.5" fill="#84C39B" stroke="#1B241E" stroke-width="2.5"/>
+          <circle cx="37" cy="20" r="3.4" fill="#6BB386" stroke="#1B241E" stroke-width="2.1"/>
+          <circle cx="51" cy="20" r="3.4" fill="#6BB386" stroke="#1B241E" stroke-width="2.1"/>
+          <ellipse cx="49" cy="30.5" rx="5.5" ry="4" fill="#E4F2E9"/>
+          <circle cx="43.5" cy="26.5" r="2" fill="#1B241E"/>
+          <circle cx="50.5" cy="26.5" r="2" fill="#1B241E"/>
+          <ellipse cx="52.5" cy="30" rx="2.3" ry="1.6" fill="#1B241E"/>
+          <path d="M49.5 32.5C51 33.8 53.5 33.8 55 32.5" stroke="#1B241E" stroke-width="1.8" stroke-linecap="round"/>
+          <ellipse cx="23" cy="48" rx="4.5" ry="2.6" fill="#6BB386" stroke="#1B241E" stroke-width="2"/>
+          <ellipse cx="38" cy="48" rx="4.5" ry="2.6" fill="#6BB386" stroke="#1B241E" stroke-width="2"/>
+        </svg>
+      `;
+    }
+
+    function getDishIllustrationSVG(kind = 'bowl') {
+      const illustrations = {
+        bowl: `
+          <svg viewBox="0 0 80 80" class="w-16 h-16 rounded-2xl shrink-0 bg-[#FAF8F3] border border-[#EAE4D7]">
+            <ellipse cx="40" cy="46" rx="26" ry="15" fill="#E4F2E9" stroke="#1B241E" stroke-width="2"/>
+            <path d="M15 44C15 58 26 65 40 65C54 65 65 58 65 44Z" fill="#FFFFFF" stroke="#1B241E" stroke-width="2.2"/>
+            <circle cx="32" cy="43" r="6" fill="#84C39B"/>
+            <circle cx="46" cy="42" r="5.5" fill="#E89B2D"/>
+            <circle cx="39" cy="48" r="5" fill="#D96B43"/>
+          </svg>`,
+        toast: `
+          <svg viewBox="0 0 80 80" class="w-16 h-16 rounded-2xl shrink-0 bg-[#FAF8F3] border border-[#EAE4D7]">
+            <rect x="18" y="26" width="44" height="32" rx="8" fill="#E6C28A" stroke="#1B241E" stroke-width="2.2"/>
+            <rect x="23" y="31" width="34" height="22" rx="5" fill="#F7E4C3"/>
+            <ellipse cx="40" cy="42" rx="11" ry="7" fill="#D95338" opacity="0.85"/>
+          </svg>`,
+        eggs: `
+          <svg viewBox="0 0 80 80" class="w-16 h-16 rounded-2xl shrink-0 bg-[#FAF8F3] border border-[#EAE4D7]">
+            <circle cx="40" cy="42" r="22" fill="#FFFFFF" stroke="#1B241E" stroke-width="2.2"/>
+            <circle cx="40" cy="42" r="9" fill="#E89B2D" stroke="#1B241E" stroke-width="1.8"/>
+            <circle cx="26" cy="30" r="3" fill="#84C39B"/>
+            <circle cx="54" cy="52" r="3" fill="#84C39B"/>
+          </svg>`,
+        pasta: `
+          <svg viewBox="0 0 80 80" class="w-16 h-16 rounded-2xl shrink-0 bg-[#FAF8F3] border border-[#EAE4D7]">
+            <path d="M16 42C16 57 27 64 40 64C53 64 64 57 64 42Z" fill="#FFFFFF" stroke="#1B241E" stroke-width="2.2"/>
+            <path d="M22 41C26 34 34 34 38 41C42 34 50 34 56 41" stroke="#E89B2D" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <circle cx="40" cy="36" r="4" fill="#C9462C"/>
+          </svg>`,
+        fish: `
+          <svg viewBox="0 0 80 80" class="w-16 h-16 rounded-2xl shrink-0 bg-[#FAF8F3] border border-[#EAE4D7]">
+            <rect x="16" y="28" width="48" height="26" rx="10" fill="#FDF3E1" stroke="#1B241E" stroke-width="2.2"/>
+            <ellipse cx="40" cy="41" rx="15" ry="8" fill="#84C39B" stroke="#1B241E" stroke-width="1.8"/>
+            <circle cx="25" cy="36" r="4" fill="#E89B2D"/>
+            <circle cx="55" cy="46" r="4" fill="#E89B2D"/>
+          </svg>`
+      };
+      return illustrations[kind] || illustrations.bowl;
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavStyles() {
+      const tabs = ['plan', 'compras', 'ajustes'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`nav-${t}`);
+        if (!btn) return;
+        const active = state.activeTab === t;
+        btn.className = `flex flex-col items-center gap-1 py-1 px-4 rounded-2xl transition ${
+          active ? 'text-[#1A6B3C] bg-[#E4F2E9]/70' : 'text-[#646B65] hover:text-[#1B241E]'
+        }`;
+      });
+
+      const evalData = evaluatePlan(state.plan);
+      const remaining = evalData.shoppingList.filter(item => !state.checkedItems[item.ingredient.id]).length;
+      const badge = document.getElementById('nav-compras-badge');
+      if (badge) {
+        if (remaining > 0) {
+          badge.textContent = remaining;
+          badge.classList.remove('hidden');
+          badge.classList.add('flex');
+        } else {
+          badge.classList.add('hidden');
+          badge.classList.remove('flex');
+        }
+      }
+    }
+
+    function renderAll() {
+      updateNavStyles();
+      if (state.activeTab === 'plan') {
+        renderPlanView();
+      } else if (state.activeTab === 'compras') {
+        renderComprasView();
+      } else {
+        renderAjustesView();
+      }
+      lucide.createIcons();
+    }
+
+    function renderPlanView() {
+      const main = document.getElementById('main-content');
+      const evalData = evaluatePlan(state.plan);
+      const target = Number(state.budgetTarget) || 65;
+      const diff = target - evalData.realCheckoutCost;
+      const withinBudget = diff >= -0.005;
+      const suggestedBudget = Math.ceil(evalData.realCheckoutCost / 5) * 5;
+
+      const dayObj = DAYS.find(d => d.key === state.selectedDay) || DAYS[2];
+      const dayPlan = state.plan[dayObj.key];
+
+      const dayStripHtml = DAYS.map(d => {
+        const isSelected = d.key === state.selectedDay;
+        const dPlan = state.plan[d.key];
+        const activeMeals = MEAL_SLOTS.filter(s => dPlan[s.key].diners > 0).length;
+        return `
+          <button onclick="selectDay('${d.key}')"
+            class="flex flex-col items-center py-2 px-1 rounded-2xl transition border ${
+              isSelected
+                ? 'bg-[#1A6B3C] text-white border-[#1A6B3C] shadow-sm'
+                : 'bg-white text-[#1B241E] border-[#E5E0D5] hover:bg-[#FAF8F3]'
+            }">
+            <span class="text-[10px] font-bold uppercase ${isSelected ? 'text-[#CBE8D6]' : 'text-[#646B65]'}">${d.label}</span>
+            <span class="text-sm font-extrabold mt-0.5">${d.short}</span>
+            <span class="w-1.5 h-1.5 rounded-full mt-1 ${
+              activeMeals === 0
+                ? (isSelected ? 'bg-[#E89B2D]' : 'bg-[#D6D0C4]')
+                : (isSelected ? 'bg-[#9BE0B6]' : 'bg-[#1A6B3C]')
+            }"></span>
+          </button>
+        `;
+      }).join('');
+
+      const mealsHtml = MEAL_SLOTS.map(slot => {
+        const cell = dayPlan[slot.key];
+        const recipe = cell.recipeId ? getRecipeById(cell.recipeId) : null;
+        const isOut = cell.diners === 0;
+        const mealEstCost = (!isOut && recipe) ? getRecipeProportionalCostPerServing(recipe) * cell.diners : 0;
+
+        let dinersBadgeText = '2p · Juntos';
+        let dinersBadgeStyle = 'bg-[#E4F2E9] text-[#1A6B3C]';
+        if (cell.diners === 1) {
+          dinersBadgeText = '1p · Solo 1';
+          dinersBadgeStyle = 'bg-[#FDF3E1] text-[#A86812]';
+        } else if (cell.diners === 0) {
+          dinersBadgeText = 'Fuera / Libre';
+          dinersBadgeStyle = 'bg-[#F0ECE3] text-[#646B65]';
+        }
+
+        return `
+          <div class="mb-card p-3.5 space-y-2.5 ${isOut ? 'opacity-75 bg-[#FAF8F3]' : ''}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#646B65]">${slot.label}</span>
+                ${cell.isLeftover && !isOut ? `<span class="px-2 py-0.5 rounded-full bg-[#FDF3E1] text-[#A86812] text-[10px] font-bold">Batch · Sobras</span>` : ''}
+                ${!isOut && recipe ? `<span class="text-[11px] text-[#646B65]">· ${recipe.prepTime} min</span>` : ''}
+              </div>
+              <button onclick="cycleCellDiners('${dayObj.key}', '${slot.key}')"
+                title="Cambiar comensales (2p / 1p / Fuera)"
+                class="px-2.5 py-1 rounded-full text-[11px] font-extrabold transition ${dinersBadgeStyle}">
+                ${dinersBadgeText}
+              </button>
+            </div>
+
+            ${isOut ? `
+              <div class="flex items-center justify-between py-1.5">
+                <p class="text-sm font-bold text-[#646B65]">Sin compra necesaria para este momento</p>
+                <button onclick="setCellDiners('${dayObj.key}', '${slot.key}', 2)"
+                  class="text-xs font-extrabold text-[#1A6B3C] underline">Activar 2p</button>
+              </div>
+            ` : `
+              <div class="flex items-center gap-3">
+                ${getDishIllustrationSVG(recipe?.visual || 'bowl')}
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-extrabold text-[#1B241E] leading-snug truncate">${recipe ? recipe.name : 'Selecciona un plato'}</p>
+                  <p class="text-xs font-semibold text-[#646B65] mt-0.5">
+                    Coste estimado: <strong class="text-[#1B241E]">${formatEuro(mealEstCost)}</strong>
+                  </p>
+                </div>
+                <div class="flex flex-col items-end gap-1.5 shrink-0">
+                  <button onclick="toggleLockMeal('${dayObj.key}', '${slot.key}')"
+                    title="${cell.locked ? 'Desbloquear plato' : 'Fijar plato al optimizar'}"
+                    class="w-8 h-8 rounded-xl border flex items-center justify-center transition ${
+                      cell.locked
+                        ? 'bg-[#E4F2E9] border-[#1A6B3C]/30 text-[#1A6B3C]'
+                        : 'bg-[#FAF8F3] border-[#E5E0D5] text-[#646B65]'
+                    }">
+                    <i data-lucide="${cell.locked ? 'lock' : 'unlock'}" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button onclick="openSwapModal('${dayObj.key}', '${slot.key}')"
+                    class="px-2.5 py-1.5 rounded-xl bg-[#FAF8F3] hover:bg-[#EFECE4] border border-[#E5E0D5] text-[11px] font-extrabold text-[#1B241E] flex items-center gap-1">
+                    <i data-lucide="repeat" class="w-3 h-3 text-[#1A6B3C]"></i> Cambiar
+                  </button>
+                </div>
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+
+      main.innerHTML = `
+        <!-- Top Brand Header -->
+        <header class="flex items-center justify-between pt-1">
+          <div class="flex items-center gap-2.5">
+            ${getBirdMascotSVG(36)}
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-lg font-extrabold tracking-tight text-[#1B241E]">Mealott</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold mb-pill-green">2 personas</span>
+              </div>
+              <button onclick="switchTab('ajustes')" class="text-[11px] font-semibold text-[#646B65] hover:text-[#1A6B3C] flex items-center gap-1">
+                <span>${formatSelectedSupermarketsLabel()}</span>
+                <i data-lucide="chevron-right" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+
+          <button onclick="runBudgetOptimizer(false)"
+            class="px-3.5 py-2 rounded-2xl bg-[#1A6B3C] hover:bg-[#14532F] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs active:scale-[0.99] transition">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Optimizar</span>
+          </button>
+        </header>
+
+        <!-- Weekly Budget Summary Card -->
+        <section class="mb-card p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-[#646B65]">Presupuesto semanal</p>
+              <div class="flex items-baseline gap-2 mt-0.5">
+                <span class="text-2xl font-extrabold text-[#1B241E]">${formatEuro(target)}</span>
+                <span class="text-xs font-semibold text-[#646B65]">· Caja est. ${formatEuro(evalData.realCheckoutCost)}</span>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${
+              withinBudget ? 'bg-[#E4F2E9] text-[#1A6B3C]' : 'bg-[#FDECE8] text-[#B84A32]'
+            }">
+              ${withinBudget ? `${formatEuro(diff)} margen` : `${formatEuro(Math.abs(diff))} por encima`}
+            </span>
+          </div>
+
+          <div class="w-full h-2 bg-[#EAE4D7] rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-300 ${withinBudget ? 'bg-[#1A6B3C]' : 'bg-[#D95338]'}"
+              style="width: ${Math.min(100, Math.round((evalData.realCheckoutCost / target) * 100))}%"></div>
+          </div>
+
+          ${!withinBudget ? `
+            <div class="p-2.5 rounded-xl bg-[#FDECE8]/80 border border-[#D95338]/25 flex items-center justify-between gap-2 text-[11px]">
+              <span class="text-[#8F3522] font-semibold">
+                Cesta superior al tope. Sube a <strong>${suggestedBudget} €</strong> o marca días fuera.
+              </span>
+              <button onclick="applySuggestedBudget(${suggestedBudget})"
+                class="px-2.5 py-1 rounded-lg bg-[#B84A32] text-white font-bold shrink-0">
+                Subir a ${suggestedBudget} €
+              </button>
+            </div>
+          ` : ''}
+
+          ${evalData.pantryItems.length > 0 ? `
+            <p class="text-[11px] text-[#1A6B3C] font-semibold">
+              🏠 Despensa activa: ${evalData.pantryItems.length} ${evalData.pantryItems.length === 1 ? 'básico omitido' : 'básicos omitidos'} (ahorras ${formatEuro(evalData.pantrySavedCheckoutCost)} en caja).
+            </p>
+          ` : ''}
+
+          <div class="flex items-center justify-between pt-1">
+            <label class="flex items-center gap-2 text-xs font-bold text-[#1B241E] cursor-pointer">
+              <input type="checkbox" ${state.batchCooking ? 'checked' : ''} onchange="toggleBatchCooking(this.checked)"
+                class="rounded text-[#1A6B3C] focus:ring-[#1A6B3C]">
+              <span>Batch cooking (repetir platos)</span>
+            </label>
+            <button onclick="switchTab('ajustes')" class="text-xs font-extrabold text-[#1A6B3C]">Ajustar tope</button>
+          </div>
+        </section>
+
+        <!-- 7-Day Selector Strip -->
+        <section class="grid grid-cols-7 gap-1.5">
+          ${dayStripHtml}
+        </section>
+
+        <!-- Selected Day Meals -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-extrabold text-[#1B241E]">Comidas del ${dayObj.full}</h2>
+            <span class="text-[11px] font-semibold text-[#646B65]">Toca 2p / 1p / Fuera</span>
+          </div>
+          ${mealsHtml}
+        </section>
+      `;
+    }
+
+    function renderComprasView() {
+      const main = document.getElementById('main-content');
+      const evalData = evaluatePlan(state.plan);
+      const target = Number(state.budgetTarget) || 65;
+      const withinBudget = evalData.realCheckoutCost <= target;
+      const activeSupers = normalizeSupermarketSelection(state.selectedSupermarkets);
+
+      if (state.shoppingSuperFilter !== 'ALL' && !activeSupers.includes(state.shoppingSuperFilter)) {
+        state.shoppingSuperFilter = 'ALL';
+      }
+
+      const list = state.shoppingSuperFilter === 'ALL'
+        ? evalData.shoppingList
+        : evalData.shoppingList.filter(i => i.cheapestSup === state.shoppingSuperFilter);
+
+      const isPackMode = state.shoppingUnitMode === 'uds';
+      const displayedTotalCost = state.shoppingSuperFilter === 'ALL'
+        ? evalData.realCheckoutCost
+        : list.reduce((acc, cur) => acc + cur.lineCheckoutCost, 0);
+
+      const superTotalsHtml = activeSupers.length > 1 ? `
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+          <button onclick="setShoppingSuperFilter('ALL')"
+            class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border transition ${
+              state.shoppingSuperFilter === 'ALL'
+                ? 'bg-[#1A6B3C] text-white border-[#1A6B3C]'
+                : 'bg-[#FAF8F3] text-[#1B241E] border-[#E5E0D5]'
+            }">
+            Todos (${formatEuro(evalData.realCheckoutCost)})
+          </button>
+          ${activeSupers.map(sup => {
+            const subTotal = evalData.shoppingList
+              .filter(i => i.cheapestSup === sup)
+              .reduce((acc, cur) => acc + cur.lineCheckoutCost, 0);
+            const isSel = state.shoppingSuperFilter === sup;
+            return `
+              <button onclick="setShoppingSuperFilter('${sup}')"
+                class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border transition ${
+                  isSel
+                    ? 'bg-[#1A6B3C] text-white border-[#1A6B3C]'
+                    : 'bg-[#FAF8F3] text-[#1B241E] border-[#E5E0D5]'
+                }">
+                ${sup}: ${formatEuro(subTotal)}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      ` : '';
+
+      const grouped = {};
+      list.forEach(item => {
+        const cat = item.ingredient.category;
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push(item);
+      });
+
+      const categoryCardsHtml = CATEGORIES.filter(cat => grouped[cat]?.length).map(cat => {
+        const itemsHtml = grouped[cat].map(item => {
+          const checked = Boolean(state.checkedItems[item.ingredient.id]);
+          const qtyText = isPackMode
+            ? `${item.packsToBuy} ${item.packsToBuy === 1 ? 'envase' : 'envases'} (${formatQty(item.totalBoughtQty, item.ingredient.unit)})`
+            : formatQty(item.neededQty, item.ingredient.unit);
+
+          const priceText = isPackMode
+            ? formatEuro(item.lineCheckoutCost)
+            : formatEuro(item.lineConsumedCost);
+
+          return `
+            <div class="flex items-center justify-between gap-3 py-3 border-b last:border-b-0 border-[#EFECE4] ${checked ? 'opacity-50' : ''}">
+              <label class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheckedItem('${item.ingredient.id}')" class="mb-circle-check">
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-[#1B241E] truncate ${checked ? 'line-through' : ''}">${item.ingredient.name}</p>
+                  <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    <span class="text-xs font-semibold text-[#646B65]">${qtyText}</span>
+                    <span class="px-1.5 py-0.2 rounded-md bg-[#F3EFE6] text-[10px] font-bold text-[#646B65]">${item.cheapestSup}</span>
+                  </div>
+                </div>
+              </label>
+              <span class="text-xs font-extrabold text-[#1B241E] shrink-0">${priceText}</span>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <section class="mb-card overflow-hidden">
+            <div class="px-4 py-2.5 bg-[#FAF8F3] border-b border-[#E5E0D5] flex items-center justify-between">
+              <h3 class="text-xs font-extrabold text-[#1B241E]">${cat}</h3>
+              <span class="text-[11px] font-bold text-[#646B65]">${grouped[cat].length}</span>
+            </div>
+            <div class="px-4">
+              ${itemsHtml}
+            </div>
+          </section>
+        `;
+      }).join('');
+
+      const checkedCount = list.filter(i => state.checkedItems[i.ingredient.id]).length;
+
+      main.innerHTML = `
+        <!-- Top Bar with Amber g / uds Switcher & Share -->
+        <header class="flex items-center justify-between pt-1">
+          <h1 class="text-2xl font-extrabold tracking-tight text-[#1B241E]">Lista de compras</h1>
+          <div class="flex items-center gap-2">
+            <div class="flex items-center bg-[#EAE4D7] p-0.5 rounded-full border border-[#DFD8C8]">
+              <button onclick="setShoppingUnitMode('g')"
+                class="w-7 h-7 rounded-full text-[11px] font-extrabold transition ${
+                  !isPackMode ? 'bg-[#E89B2D] text-white shadow-2xs' : 'text-[#1B241E]'
+                }">g</button>
+              <button onclick="setShoppingUnitMode('uds')"
+                class="w-7 h-7 rounded-full text-[11px] font-extrabold transition ${
+                  isPackMode ? 'bg-[#E89B2D] text-white shadow-2xs' : 'text-[#1B241E]'
+                }">uds</button>
+            </div>
+            <button onclick="shareShoppingListWhatsApp()" title="Copiar lista para WhatsApp"
+              class="w-9 h-9 rounded-full bg-white border border-[#E5E0D5] text-[#1B241E] flex items-center justify-center hover:bg-[#FAF8F3]">
+              <i data-lucide="share" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </header>
+
+        <!-- Hero Two-Cost Card -->
+        <section class="mb-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-bold text-[#646B65]">Compra de esta semana (${formatSelectedSupermarketsLabel()})</span>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold flex items-center gap-1 ${
+              withinBudget ? 'bg-[#E4F2E9] text-[#1A6B3C]' : 'bg-[#FDECE8] text-[#B84A32]'
+            }">
+              <i data-lucide="${withinBudget ? 'check-circle-2' : 'alert-circle'}" class="w-3.5 h-3.5"></i>
+              <span>${withinBudget ? `Dentro de tu presupuesto de ${formatEuro(target)}` : `Supera tu tope de ${formatEuro(target)}`}</span>
+            </span>
+          </div>
+
+          <div>
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-4xl font-extrabold tracking-tight text-[#1A6B3C]">
+                ${formatEuro(isPackMode ? displayedTotalCost : evalData.proportionalUsedCost)}
+              </span>
+              <span class="text-xs font-extrabold uppercase text-[#1A6B3C]">${isPackMode ? 'CAJA' : 'EST.'}</span>
+            </div>
+            <p class="text-[11px] text-[#646B65] mt-0.5">
+              ${isPackMode ? 'Importe exacto sumando envases enteros en caja' : 'Coste proporcional a las raciones consumidas esta semana'}
+            </p>
+          </div>
+
+          <div class="pt-2.5 border-t border-[#EFECE4] flex items-center justify-between text-xs">
+            <span class="font-bold text-[#1B241E]">
+              ${isPackMode ? 'Consumo estimado en recetas' : 'Total en caja (envases completos)'}
+            </span>
+            <span class="font-extrabold text-sm text-[#1B241E]">
+              ${formatEuro(isPackMode ? evalData.proportionalUsedCost : displayedTotalCost)}
+            </span>
+          </div>
+
+          ${superTotalsHtml}
+
+          <button onclick="toggleTwoCostsInfo()" class="text-[11px] font-bold text-[#646B65] flex items-center gap-1 hover:text-[#1B241E]">
+            <i data-lucide="info" class="w-3.5 h-3.5"></i>
+            <span>¿Por qué dos costos?</span>
+          </button>
+
+          ${state.showTwoCostsInfo ? `
+            <div class="mb-card-ivory p-3 text-[11px] text-[#1B241E] leading-relaxed space-y-1">
+              <p><strong>Coste est. (proporcional):</strong> lo que vale exactamente la porción de cada ingrediente usada en el menú.</p>
+              <p><strong>Total en caja:</strong> lo que pagarás en el súper porque los productos vienen en envases cerrados (y las sobras sirven para otros días).</p>
+            </div>
+          ` : ''}
+        </section>
+
+        <!-- Progress & Clear Checked Row -->
+        <div class="flex items-center justify-between px-1 text-xs">
+          <span class="font-bold text-[#646B65]">Marcados: <strong class="text-[#1B241E]">${checkedCount}/${list.length}</strong></span>
+          ${checkedCount > 0 ? `
+            <button onclick="clearCheckedItems()" class="font-extrabold text-[#1A6B3C] underline">Desmarcar todos</button>
+          ` : ''}
+        </div>
+
+        <!-- Grocery List by Aisle -->
+        ${list.length ? categoryCardsHtml : `
+          <div class="mb-card p-6 text-center text-xs text-[#646B65]">
+            ${state.shoppingSuperFilter !== 'ALL'
+              ? `No hay productos asignados a ${state.shoppingSuperFilter} en esta selección.`
+              : 'No hay productos en la lista. Activa comidas en la pestaña Plan.'}
+          </div>
+        `}
+
+        ${evalData.pantryItems.length > 0 ? `
+          <section class="space-y-2 pt-1">
+            <div class="flex items-center justify-between px-1">
+              <h3 class="text-xs font-bold text-[#646B65]">Ya en despensa (${evalData.pantryItems.length})</h3>
+              <button onclick="openPantryTabInAjustes()" class="text-[11px] font-extrabold text-[#1A6B3C]">Gestionar despensa</button>
+            </div>
+            <div class="mb-card-ivory px-4 py-2.5 space-y-1.5">
+              ${evalData.pantryItems.map(p => `
+                <div class="flex items-center justify-between text-xs text-[#646B65]">
+                  <span>✓ ${p.ingredient.name} (${formatQty(p.neededQty, p.ingredient.unit)})</span>
+                  <button onclick="togglePantryIngredient('${p.ingredient.id}')" class="text-[11px] font-bold text-[#1A6B3C] underline">Comprar</button>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        ` : ''}
+      `;
+    }
+
+    function renderAjustesView() {
+      const main = document.getElementById('main-content');
+      const activeSupers = normalizeSupermarketSelection(state.selectedSupermarkets);
+
+      const superChipsHtml = SUPERMARKETS.map(sup => {
+        const active = activeSupers.includes(sup);
+        return `
+          <button type="button" onclick="toggleSupermarketSelection('${sup}')"
+            class="px-3 py-1.5 rounded-full text-xs font-extrabold border transition flex items-center gap-1.5 ${
+              active
+                ? 'bg-[#1A6B3C] text-white border-[#1A6B3C]'
+                : 'bg-[#FAF8F3] text-[#1B241E] border-[#E5E0D5] hover:bg-[#F3EFE6]'
+            }">
+            <span>${active ? '✓ ' : ''}${sup}</span>
+          </button>
+        `;
+      }).join('');
+
+      const q = state.priceSearch.trim().toLowerCase();
+      const filteredIngs = state.ingredients.filter(ing => {
+        ensureIngredientPricesMap(ing);
+        if (!q) return true;
+        return ing.name.toLowerCase().includes(q)
+          || ing.category.toLowerCase().includes(q)
+          || ing.supermarket.toLowerCase().includes(q);
+      });
+
+      const rows = filteredIngs.map(ing => {
+        const { price: bestActivePrice, supermarket: bestSup } = getIngredientPricingForSelectedSupers(ing);
+        return `
+          <div class="mb-card p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-sm font-extrabold text-[#1B241E]">${ing.name}</p>
+                <p class="text-[11px] text-[#646B65]">${ing.category} · Envase ${formatQty(ing.packSize, ing.unit)}</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full bg-[#E4F2E9] text-[#1A6B3C] text-[10px] font-extrabold">
+                  Mejor: ${formatEuro(bestActivePrice)} (${bestSup})
+                </span>
+                <button onclick="openEditIngredientModal('${ing.id}')" title="Editar formato o todos los súper"
+                  class="p-1.5 rounded-lg bg-[#FAF8F3] border border-[#E5E0D5] text-[#646B65] hover:text-[#1B241E]">
+                  <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              ${activeSupers.map(sup => {
+                const isBest = sup === bestSup;
+                return `
+                  <div class="rounded-xl px-2.5 py-1.5 border flex items-center justify-between gap-1.5 ${
+                    isBest ? 'bg-[#E4F2E9]/55 border-[#1A6B3C]/35' : 'bg-[#FAF8F3] border-[#E5E0D5]'
+                  }">
+                    <span class="text-[11px] font-bold text-[#1B241E] truncate">${sup}${isBest ? ' ★' : ''}</span>
+                    <div class="flex items-center gap-0.5">
+                      <input type="number" step="0.01" min="0.05" value="${ing.prices[sup].toFixed(2)}"
+                        onchange="updateIngredientSuperPrice('${ing.id}', '${sup}', this.value)"
+                        class="w-16 text-right text-xs font-extrabold text-[#1B241E] bg-white border border-[#DFD8C8] rounded-lg px-1.5 py-1 focus:outline-none focus:border-[#1A6B3C]">
+                      <span class="text-[11px] font-bold text-[#646B65]">€</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      let subContentHtml = '';
+
+      if (state.ajustesSubTab === 'precios') {
+        subContentHtml = `
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-[#646B65] absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" value="${state.priceSearch}" oninput="handlePriceSearch(this.value)"
+                placeholder="Buscar ingrediente o súper..."
+                class="w-full pl-9 pr-3 py-2 rounded-2xl bg-white border border-[#E5E0D5] text-xs focus:outline-none focus:border-[#1A6B3C]">
+            </div>
+            <button onclick="openNewIngredientModal()"
+              class="px-3.5 py-2 rounded-2xl bg-[#1A6B3C] text-white text-xs font-bold flex items-center gap-1 shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i> Añadir
+            </button>
+          </div>
+          <div class="space-y-2.5">
+            ${rows || `<div class="mb-card p-5 text-center text-xs text-[#646B65]">Sin productos que coincidan.</div>`}
+          </div>
+        `;
+      } else if (state.ajustesSubTab === 'despensa') {
+        const pantryCount = Object.values(state.pantryStock).filter(Boolean).length;
+        const quickBasics = ['ing_aceite_oliva', 'ing_arroz', 'ing_huevos', 'ing_cafe_molido', 'ing_ajo', 'ing_cebolla'];
+
+        const pantryRows = state.ingredients
+          .slice()
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map(ing => {
+            const hasInHome = Boolean(state.pantryStock[ing.id]);
+            return `
+              <label class="flex items-center justify-between gap-3 py-2.5 border-b last:border-b-0 border-[#EFECE4] cursor-pointer">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <input type="checkbox" ${hasInHome ? 'checked' : ''}
+                    onchange="togglePantryIngredient('${ing.id}')"
+                    class="mb-circle-check">
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold text-[#1B241E] truncate">${ing.name}</p>
+                    <p class="text-[10px] text-[#646B65]">${ing.category} · Envase ${formatQty(ing.packSize, ing.unit)}</p>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                  hasInHome ? 'bg-[#E4F2E9] text-[#1A6B3C]' : 'bg-[#F3EFE6] text-[#646B65]'
+                }">${hasInHome ? 'En casa' : 'Comprar'}</span>
+              </label>
+            `;
+          }).join('');
+
+        subContentHtml = `
+          <div class="mb-card p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-extrabold text-[#1B241E]">Básicos habituales (${pantryCount} en casa)</p>
+              ${pantryCount > 0 ? `
+                <button type="button" onclick="clearPantryStock()" class="text-[11px] font-bold text-[#B84A32] underline">
+                  Vaciar despensa
+                </button>
+              ` : ''}
+            </div>
+            <p class="text-[11px] text-[#646B65]">Marca lo que ya tenéis abierto en casa para no comprarlo de nuevo esta semana:</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${quickBasics.map(id => {
+                const ing = getIngredientById(id);
+                if (!ing) return '';
+                const active = Boolean(state.pantryStock[id]);
+                return `
+                  <button type="button" onclick="togglePantryIngredient('${id}')"
+                    class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
+                      active
+                        ? 'bg-[#1A6B3C] text-white border-[#1A6B3C]'
+                        : 'bg-[#FAF8F3] text-[#1B241E] border-[#E5E0D5]'
+                    }">
+                    ${active ? '✓ ' : '+ '}${ing.name.split(' ')[0]}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          <div class="mb-card px-4 py-1">
+            ${pantryRows}
+          </div>
+        `;
+      } else {
+        const sortedRecipes = state.recipes
+          .slice()
+          .sort((a, b) => getRecipeProportionalCostPerServing(a) - getRecipeProportionalCostPerServing(b));
+
+        const recCards = sortedRecipes.map(rec => {
+          const perPersonCost = getRecipeProportionalCostPerServing(rec);
+          const typeLabel = MEAL_SLOTS.find(m => m.key === rec.type)?.label || rec.type;
+          return `
+            <div class="mb-card p-3.5 flex items-center gap-3">
+              ${getDishIllustrationSVG(rec.visual || 'bowl')}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1.5">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-full bg-[#E4F2E9] text-[#1A6B3C] text-[10px] font-bold">${typeLabel}</span>
+                    ${rec.batchFriendly ? `<span class="px-2 py-0.5 rounded-full bg-[#FDF3E1] text-[#A86812] text-[10px] font-bold">Batch</span>` : ''}
+                    <span class="text-[11px] text-[#646B65]">${rec.prepTime} min</span>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="openEditRecipeModal('${rec.id}')" title="Editar receta"
+                      class="p-1.5 rounded-lg bg-[#FAF8F3] border border-[#E5E0D5] text-[#646B65] hover:text-[#1B241E]">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" onclick="deleteRecipeById('${rec.id}')" title="Borrar receta"
+                      class="p-1.5 rounded-lg bg-[#FAF8F3] border border-[#E5E0D5] text-[#646B65] hover:text-[#B84A32]">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+                <p class="text-sm font-bold text-[#1B241E] mt-1 leading-snug">${rec.name}</p>
+                <p class="text-xs font-semibold text-[#646B65] mt-0.5">
+                  ~<strong class="text-[#1B241E]">${formatEuro(perPersonCost)}</strong> / persona · <strong class="text-[#1A6B3C]">${formatEuro(perPersonCost * 2)}</strong> / 2 personas
+                </p>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        subContentHtml = `
+          <div class="flex items-center justify-between">
+            <p class="text-xs text-[#646B65]">Ordenadas de más barata a más cara</p>
+            <button onclick="openNewRecipeModal()"
+              class="px-3.5 py-2 rounded-2xl bg-[#1A6B3C] text-white text-xs font-bold flex items-center gap-1">
+              <i data-lucide="plus" class="w-4 h-4"></i> Nueva receta
+            </button>
+          </div>
+          <div class="space-y-2.5">
+            ${recCards}
+          </div>
+        `;
+      }
+
+      main.innerHTML = `
+        <header class="flex items-center justify-between pt-1">
+          <div class="flex items-center gap-2">
+            ${getBirdMascotSVG(30)}
+            <h1 class="text-xl font-extrabold text-[#1B241E]">Ajustes y Precios</h1>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openBackupModal()" class="px-2.5 py-1.5 rounded-xl bg-white border border-[#E5E0D5] text-xs font-bold text-[#1A6B3C] flex items-center gap-1">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Copia JSON
+            </button>
+            <button onclick="resetFactoryData()" class="text-xs font-bold text-[#646B65] hover:text-[#B84A32] underline">
+              Restaurar
+            </button>
+          </div>
+        </header>
+
+        <!-- Budget & Supermarket Config Card -->
+        <section class="mb-card p-4 space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-extrabold text-[#1B241E]">Presupuesto semanal (2 personas)</label>
+              <span id="budget-slider-value" class="text-base font-extrabold text-[#1A6B3C]">${formatEuro(state.budgetTarget)}</span>
+            </div>
+            <input type="range" min="35" max="150" step="5" value="${state.budgetTarget}"
+              oninput="handleBudgetSlider(this.value)" onchange="commitBudgetSlider(this.value)" class="mb-slider">
+            <div class="flex justify-between text-[10px] font-semibold text-[#646B65] mt-1">
+              <span>35 €</span>
+              <span>65 €</span>
+              <span>100 €</span>
+              <span>150 €</span>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-[#EFECE4]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold text-[#1B241E]">Supermercados habituales</span>
+              <button type="button" onclick="selectAllSupermarkets()" class="text-[11px] font-extrabold text-[#1A6B3C]">
+                Todos
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${superChipsHtml}
+            </div>
+            <p class="text-[11px] text-[#646B65] mt-2">
+              Activos: <strong class="text-[#1B241E]">${formatSelectedSupermarketsLabel()}</strong> · Se aplica el precio más bajo entre los elegidos.
+            </p>
+          </div>
+        </section>
+
+        <!-- Sub-navigation: Mis Precios vs Despensa vs Recetario -->
+        <div class="grid grid-cols-3 gap-1.5 bg-[#EAE4D7] p-1 rounded-2xl border border-[#DFD8C8]">
+          <button onclick="setAjustesSubTab('precios')"
+            class="py-2 rounded-xl text-[11px] font-extrabold transition ${
+              state.ajustesSubTab === 'precios'
+                ? 'bg-white text-[#1B241E] shadow-2xs'
+                : 'text-[#646B65]'
+            }">Precios (${state.ingredients.length})</button>
+          <button onclick="setAjustesSubTab('despensa')"
+            class="py-2 rounded-xl text-[11px] font-extrabold transition ${
+              state.ajustesSubTab === 'despensa'
+                ? 'bg-white text-[#1B241E] shadow-2xs'
+                : 'text-[#646B65]'
+            }">Despensa (${Object.values(state.pantryStock).filter(Boolean).length})</button>
+          <button onclick="setAjustesSubTab('recetas')"
+            class="py-2 rounded-xl text-[11px] font-extrabold transition ${
+              state.ajustesSubTab === 'recetas'
+                ? 'bg-white text-[#1B241E] shadow-2xs'
+                : 'text-[#646B65]'
+            }">Recetas (${state.recipes.length})</button>
+        </div>
+
+        ${subContentHtml}
+      `;
+    }
+
+    function selectDay(dayKey) {
+      state.selectedDay = dayKey;
+      saveState();
+      renderPlanView();
+      lucide.createIcons();
+    }
+
+    function cycleCellDiners(dayKey, slotKey) {
+      const cell = state.plan[dayKey][slotKey];
+      cell.diners = cell.diners === 2 ? 1 : (cell.diners === 1 ? 0 : 2);
+      if (cell.diners > 0 && !cell.recipeId) {
+        const pool = state.recipes.filter(r => r.type === slotKey);
+        if (pool.length) cell.recipeId = pool[0].id;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function setCellDiners(dayKey, slotKey, diners) {
+      const cell = state.plan[dayKey][slotKey];
+      cell.diners = diners;
+      if (diners > 0 && !cell.recipeId) {
+        const pool = state.recipes.filter(r => r.type === slotKey);
+        if (pool.length) cell.recipeId = pool[0].id;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function toggleLockMeal(dayKey, slotKey) {
+      const cell = state.plan[dayKey][slotKey];
+      cell.locked = !cell.locked;
+      saveState();
+      renderPlanView();
+      lucide.createIcons();
+    }
+
+    function toggleBatchCooking(checked) {
+      state.batchCooking = checked;
+      saveState();
+      runBudgetOptimizer(false);
+    }
+
+    function openSwapModal(dayKey, slotKey) {
+      swapContext = { dayKey, slotKey };
+      const dayObj = DAYS.find(d => d.key === dayKey);
+      const slotObj = MEAL_SLOTS.find(s => s.key === slotKey);
+      const cell = state.plan[dayKey][slotKey];
+      const currentCost = cell.recipeId ? getRecipeProportionalCostPerServing(getRecipeById(cell.recipeId)) * cell.diners : 0;
+
+      document.getElementById('modal-swap-title').textContent = `Cambiar ${slotObj.label.toLowerCase()} · ${dayObj.full}`;
+      document.getElementById('modal-swap-subtitle').textContent = `Actual (${cell.diners}p): ${formatEuro(currentCost)}`;
+
+      const options = state.recipes.filter(r => r.type === slotKey);
+      const listEl = document.getElementById('modal-swap-list');
+      listEl.innerHTML = options.map(rec => {
+        const newCost = getRecipeProportionalCostPerServing(rec) * cell.diners;
+        const delta = newCost - currentCost;
+        const isCurrent = rec.id === cell.recipeId;
+        const deltaBadge = Math.abs(delta) < 0.01
+          ? `<span class="text-[11px] font-bold text-[#646B65]">Igual</span>`
+          : (delta > 0
+              ? `<span class="text-[11px] font-extrabold text-[#B84A32]">+${formatEuro(delta)}</span>`
+              : `<span class="text-[11px] font-extrabold text-[#1A6B3C]">${formatEuro(delta)}</span>`);
+
+        return `
+          <button onclick="applyMealSwap('${rec.id}')"
+            class="w-full text-left p-3 rounded-2xl border transition flex items-center gap-3 ${
+              isCurrent ? 'bg-[#E4F2E9]/60 border-[#1A6B3C]' : 'bg-white border-[#E5E0D5] hover:bg-[#FAF8F3]'
+            }">
+            ${getDishIllustrationSVG(rec.visual || 'bowl')}
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-extrabold text-[#1B241E] truncate">${rec.name}</p>
+              <p class="text-xs text-[#646B65]">${rec.prepTime} min · Est. ${formatEuro(newCost)}</p>
+            </div>
+            ${deltaBadge}
+          </button>
+        `;
+      }).join('');
+
+      openModal('modal-swap');
+      lucide.createIcons();
+    }
+
+    function applyMealSwap(newRecipeId) {
+      if (!swapContext) return;
+      const { dayKey, slotKey } = swapContext;
+      const cell = state.plan[dayKey][slotKey];
+      cell.recipeId = newRecipeId;
+      cell.locked = true;
+      cell.isLeftover = false;
+      saveState();
+      closeModal('modal-swap');
+      renderAll();
+      showToast('Plato actualizado y fijado');
+    }
+
+    function setShoppingUnitMode(mode) {
+      state.shoppingUnitMode = mode;
+      saveState();
+      renderComprasView();
+      lucide.createIcons();
+    }
+
+    function setShoppingSuperFilter(sup) {
+      state.shoppingSuperFilter = sup;
+      saveState();
+      renderComprasView();
+      lucide.createIcons();
+    }
+
+    function applySuggestedBudget(amount) {
+      state.budgetTarget = Number(amount) || 65;
+      saveState();
+      renderAll();
+      showToast(`Presupuesto actualizado a ${state.budgetTarget} €`);
+    }
+
+    function togglePantryIngredient(ingId) {
+      if (state.pantryStock[ingId]) {
+        delete state.pantryStock[ingId];
+      } else {
+        state.pantryStock[ingId] = true;
+      }
+      saveState();
+      renderAll();
+      const ing = getIngredientById(ingId);
+      showToast(state.pantryStock[ingId] ? `${ing?.name || 'Producto'} marcado en despensa` : `${ing?.name || 'Producto'} vuelto a la lista`);
+    }
+
+    function clearPantryStock() {
+      state.pantryStock = {};
+      saveState();
+      renderAll();
+      showToast('Despensa vaciada');
+    }
+
+    function openPantryTabInAjustes() {
+      state.activeTab = 'ajustes';
+      state.ajustesSubTab = 'despensa';
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleTwoCostsInfo() {
+      state.showTwoCostsInfo = !state.showTwoCostsInfo;
+      renderComprasView();
+      lucide.createIcons();
+    }
+
+    function toggleCheckedItem(ingId) {
+      state.checkedItems[ingId] = !state.checkedItems[ingId];
+      saveState();
+      updateNavStyles();
+      renderComprasView();
+      lucide.createIcons();
+    }
+
+    function clearCheckedItems() {
+      state.checkedItems = {};
+      saveState();
+      updateNavStyles();
+      renderComprasView();
+      lucide.createIcons();
+    }
+
+    function shareShoppingListWhatsApp() {
+      const evalData = evaluatePlan(state.plan);
+      const pending = evalData.shoppingList.filter(i => !state.checkedItems[i.ingredient.id]);
+      if (!pending.length) {
+        showToast('No hay productos pendientes en la lista');
+        return;
+      }
+
+      const lines = [
+        `🛒 *Lista de la compra (${formatSelectedSupermarketsLabel()})*`,
+        `💶 Total en caja est.: *${formatEuro(evalData.realCheckoutCost)}*`,
+        ''
+      ];
+
+      CATEGORIES.forEach(cat => {
+        const items = pending.filter(i => i.ingredient.category === cat);
+        if (items.length) {
+          lines.push(`*${cat}*`);
+          items.forEach(i => {
+            lines.push(`• ${i.ingredient.name} — ${i.packsToBuy}x (${formatQty(i.neededQty, i.ingredient.unit)}) [${i.cheapestSup}]`);
+          });
+          lines.push('');
+        }
+      });
+
+      const text = lines.join('\n').trim();
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('Lista copiada para pegar en WhatsApp');
+      } catch (e) {
+        showToast('No se pudo copiar la lista');
+      }
+      document.body.removeChild(temp);
+    }
+
+    function handleBudgetSlider(val) {
+      state.budgetTarget = Number(val);
+      const label = document.getElementById('budget-slider-value');
+      if (label) label.textContent = formatEuro(state.budgetTarget);
+    }
+
+    function commitBudgetSlider(val) {
+      state.budgetTarget = Number(val);
+      saveState();
+      runBudgetOptimizer(true);
+      showToast(`Presupuesto fijado en ${formatEuro(state.budgetTarget)}`);
+    }
+
+    function toggleSupermarketSelection(sup) {
+      if (!SUPERMARKETS.includes(sup)) return;
+      const current = normalizeSupermarketSelection(state.selectedSupermarkets);
+      let next;
+      if (current.includes(sup)) {
+        if (current.length === 1) {
+          showToast('Debe quedar al menos 1 supermercado activo');
+          return;
+        }
+        next = current.filter(s => s !== sup);
+      } else {
+        next = SUPERMARKETS.filter(s => current.includes(s) || s === sup);
+      }
+
+      state.selectedSupermarkets = next;
+      if (state.shoppingSuperFilter !== 'ALL' && !next.includes(state.shoppingSuperFilter)) {
+        state.shoppingSuperFilter = 'ALL';
+      }
+      saveState();
+      renderAjustesView();
+      lucide.createIcons();
+      showToast(`Supermercados: ${formatSelectedSupermarketsLabel()}`);
+    }
+
+    function selectAllSupermarkets() {
+      state.selectedSupermarkets = [...SUPERMARKETS];
+      saveState();
+      renderAjustesView();
+      lucide.createIcons();
+      showToast('Todos los supermercados activados');
+    }
+
+    function setAjustesSubTab(sub) {
+      state.ajustesSubTab = sub;
+      renderAjustesView();
+      lucide.createIcons();
+    }
+
+    function handlePriceSearch(val) {
+      state.priceSearch = val;
+      renderAjustesView();
+      lucide.createIcons();
+    }
+
+    function updateIngredientSuperPrice(ingId, sup, newVal) {
+      const parsed = parseFloat(newVal);
+      if (Number.isNaN(parsed) || parsed < 0.05) {
+        showToast('Introduce un precio válido');
+        return;
+      }
+      const ing = getIngredientById(ingId);
+      if (!ing) return;
+      ensureIngredientPricesMap(ing);
+      ing.prices[sup] = Math.round(parsed * 100) / 100;
+      if (ing.supermarket === sup) {
+        ing.packPrice = ing.prices[sup];
+      }
+      saveState();
+      renderAjustesView();
+      lucide.createIcons();
+      showToast(`${ing.name} (${sup}): ${formatEuro(ing.prices[sup])}`);
+    }
+
+    function openNewIngredientModal() {
+      document.getElementById('modal-ing-title').textContent = 'Nuevo ingrediente';
+      document.getElementById('ing-id').value = '';
+      document.getElementById('ing-name').value = '';
+      document.getElementById('ing-category').value = 'Despensa y granos';
+      document.getElementById('ing-super').value = normalizeSupermarketSelection(state.selectedSupermarkets)[0];
+      document.getElementById('ing-pack-size').value = '500';
+      document.getElementById('ing-unit').value = 'g';
+      document.getElementById('ing-price-Mercadona').value = '1.50';
+      document.getElementById('ing-price-Aldi').value = '1.40';
+      document.getElementById('ing-price-Carrefour').value = '1.55';
+      document.getElementById('ing-price-Esclat').value = '1.60';
+      openModal('modal-ingredient');
+    }
+
+    function openEditIngredientModal(ingId) {
+      const ing = getIngredientById(ingId);
+      if (!ing) return;
+      ensureIngredientPricesMap(ing);
+      document.getElementById('modal-ing-title').textContent = 'Editar envase y precios';
+      document.getElementById('ing-id').value = ing.id;
+      document.getElementById('ing-name').value = ing.name;
+      document.getElementById('ing-category').value = ing.category;
+      document.getElementById('ing-super').value = ing.supermarket;
+      document.getElementById('ing-pack-size').value = ing.packSize;
+      document.getElementById('ing-unit').value = ing.unit;
+      document.getElementById('ing-price-Mercadona').value = ing.prices.Mercadona.toFixed(2);
+      document.getElementById('ing-price-Aldi').value = ing.prices.Aldi.toFixed(2);
+      document.getElementById('ing-price-Carrefour').value = ing.prices.Carrefour.toFixed(2);
+      document.getElementById('ing-price-Esclat').value = ing.prices.Esclat.toFixed(2);
+      openModal('modal-ingredient');
+    }
+
+    document.getElementById('form-ingredient').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const idVal = document.getElementById('ing-id').value;
+      const nameVal = document.getElementById('ing-name').value.trim();
+      const catVal = document.getElementById('ing-category').value;
+      const supVal = document.getElementById('ing-super').value;
+      const packSizeVal = parseFloat(document.getElementById('ing-pack-size').value);
+      const unitVal = document.getElementById('ing-unit').value;
+
+      const pricesMap = {
+        Mercadona: Math.max(0.05, parseFloat(document.getElementById('ing-price-Mercadona').value) || 1),
+        Aldi: Math.max(0.05, parseFloat(document.getElementById('ing-price-Aldi').value) || 1),
+        Carrefour: Math.max(0.05, parseFloat(document.getElementById('ing-price-Carrefour').value) || 1),
+        Esclat: Math.max(0.05, parseFloat(document.getElementById('ing-price-Esclat').value) || 1)
+      };
+
+      if (!nameVal || !(packSizeVal > 0)) return;
+
+      if (idVal) {
+        const ing = getIngredientById(idVal);
+        if (ing) {
+          ing.name = nameVal;
+          ing.category = catVal;
+          ing.supermarket = supVal;
+          ing.packSize = packSizeVal;
+          ing.unit = unitVal;
+          ing.prices = pricesMap;
+          ing.packPrice = pricesMap[supVal];
+        }
+        showToast('Ingrediente actualizado');
+      } else {
+        state.ingredients.push({
+          id: 'ing_custom_' + Date.now(),
+          name: nameVal,
+          category: catVal,
+          supermarket: supVal,
+          packSize: packSizeVal,
+          unit: unitVal,
+          prices: pricesMap,
+          packPrice: pricesMap[supVal]
+        });
+        showToast('Ingrediente añadido');
+      }
+
+      saveState();
+      closeModal('modal-ingredient');
+      renderAjustesView();
+      lucide.createIcons();
+    });
+
+    function openNewRecipeModal() {
+      document.getElementById('modal-rec-title').textContent = 'Nueva receta casera';
+      document.getElementById('modal-rec-submit').textContent = 'Guardar receta';
+      document.getElementById('rec-id').value = '';
+      document.getElementById('rec-name').value = '';
+      document.getElementById('rec-type').value = 'comida';
+      document.getElementById('rec-time').value = '20';
+      document.getElementById('rec-batch').checked = true;
+      document.getElementById('rec-notes').value = '';
+      const container = document.getElementById('rec-ingredients-container');
+      container.innerHTML = '';
+      addRecipeIngredientRow();
+      addRecipeIngredientRow();
+      openModal('modal-recipe');
+      lucide.createIcons();
+    }
+
+    function openEditRecipeModal(recId) {
+      const rec = getRecipeById(recId);
+      if (!rec) return;
+      document.getElementById('modal-rec-title').textContent = 'Editar receta';
+      document.getElementById('modal-rec-submit').textContent = 'Actualizar receta';
+      document.getElementById('rec-id').value = rec.id;
+      document.getElementById('rec-name').value = rec.name;
+      document.getElementById('rec-type').value = rec.type;
+      document.getElementById('rec-time').value = rec.prepTime || 20;
+      document.getElementById('rec-batch').checked = Boolean(rec.batchFriendly);
+      document.getElementById('rec-notes').value = rec.notes || '';
+      const container = document.getElementById('rec-ingredients-container');
+      container.innerHTML = '';
+      if (Array.isArray(rec.ingredients) && rec.ingredients.length > 0) {
+        rec.ingredients.forEach(item => addRecipeIngredientRow(item.ingredientId, item.qty));
+      } else {
+        addRecipeIngredientRow();
+      }
+      openModal('modal-recipe');
+      lucide.createIcons();
+    }
+
+    function deleteRecipeById(recId) {
+      const targetRecipe = getRecipeById(recId);
+      if (!targetRecipe) return;
+      const sameTypeCount = state.recipes.filter(r => r.type === targetRecipe.type).length;
+      if (sameTypeCount <= 1) {
+        showToast('Debe quedar al menos 1 receta para este momento del día');
+        return;
+      }
+
+      const fallback = state.recipes.find(r => r.type === targetRecipe.type && r.id !== recId);
+      DAYS.forEach(d => {
+        MEAL_SLOTS.forEach(s => {
+          const cell = state.plan[d.key]?.[s.key];
+          if (cell && cell.recipeId === recId) {
+            cell.recipeId = fallback ? fallback.id : null;
+            cell.isLeftover = false;
+          }
+        });
+      });
+
+      state.recipes = state.recipes.filter(r => r.id !== recId);
+      saveState();
+      renderAll();
+      showToast('Receta eliminada y menú actualizado');
+    }
+
+    function addRecipeIngredientRow(selectedIngId = '', qtyVal = '') {
+      const container = document.getElementById('rec-ingredients-container');
+      const optionsHtml = state.ingredients
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(ing => `<option value="${ing.id}" ${ing.id === selectedIngId ? 'selected' : ''}>${ing.name} (${ing.unit})</option>`)
+        .join('');
+
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2 rec-ing-row';
+      row.innerHTML = `
+        <select class="rec-ing-select flex-1 rounded-xl bg-white border border-[#E5E0D5] px-2.5 py-2 text-xs">
+          ${optionsHtml}
+        </select>
+        <input type="number" step="any" min="0.5" value="${qtyVal}" placeholder="Cant. (1p)" required
+          class="rec-ing-qty w-24 rounded-xl bg-white border border-[#E5E0D5] px-2.5 py-2 text-xs">
+        <button type="button" onclick="this.parentElement.remove()" class="p-1.5 text-[#646B65] hover:text-[#B84A32]">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+      `;
+      container.appendChild(row);
+      lucide.createIcons();
+    }
+
+    document.getElementById('form-recipe').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const recId = document.getElementById('rec-id').value;
+      const rows = document.querySelectorAll('.rec-ing-row');
+      const ingredients = [];
+      rows.forEach(row => {
+        const ingredientId = row.querySelector('.rec-ing-select').value;
+        const qty = parseFloat(row.querySelector('.rec-ing-qty').value);
+        if (ingredientId && qty > 0) ingredients.push({ ingredientId, qty });
+      });
+
+      if (!ingredients.length) {
+        showToast('Añade al menos 1 ingrediente');
+        return;
+      }
+
+      const type = document.getElementById('rec-type').value;
+      const visualMap = { desayuno: 'toast', comida: 'bowl', cena: 'eggs' };
+      const payload = {
+        name: document.getElementById('rec-name').value.trim(),
+        type,
+        prepTime: parseInt(document.getElementById('rec-time').value, 10) || 20,
+        batchFriendly: document.getElementById('rec-batch').checked,
+        notes: document.getElementById('rec-notes').value.trim(),
+        ingredients
+      };
+
+      if (recId) {
+        const idx = state.recipes.findIndex(r => r.id === recId);
+        if (idx !== -1) {
+          state.recipes[idx] = {
+            ...state.recipes[idx],
+            ...payload,
+            visual: state.recipes[idx].visual || visualMap[type] || 'bowl'
+          };
+          showToast('Receta actualizada');
+        }
+      } else {
+        state.recipes.unshift({
+          id: 'rec_custom_' + Date.now(),
+          visual: visualMap[type] || 'bowl',
+          ...payload
+        });
+        showToast('Receta añadida');
+      }
+
+      saveState();
+      closeModal('modal-recipe');
+      renderAll();
+    });
+
+    function openBackupModal() {
+      prepareExportBackup();
+      openModal('modal-backup');
+      lucide.createIcons();
+    }
+
+    function prepareExportBackup() {
+      const backupPayload = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        budgetTarget: state.budgetTarget,
+        batchCooking: state.batchCooking,
+        selectedSupermarkets: state.selectedSupermarkets,
+        pantryStock: state.pantryStock,
+        ingredients: state.ingredients,
+        recipes: state.recipes,
+        plan: state.plan
+      };
+      document.getElementById('backup-json-area').value = JSON.stringify(backupPayload, null, 2);
+    }
+
+    function copyBackupText() {
+      const area = document.getElementById('backup-json-area');
+      if (!area.value.trim()) prepareExportBackup();
+      area.select();
+      try {
+        document.execCommand('copy');
+        showToast('JSON copiado para enviárselo a tu pareja');
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente');
+      }
+    }
+
+    function importBackupFromArea() {
+      const raw = document.getElementById('backup-json-area').value.trim();
+      if (!raw) {
+        showToast('Pega primero un JSON válido');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.ingredients) || !Array.isArray(parsed.recipes) || !parsed.plan) {
+          showToast('El JSON no tiene la estructura esperada');
+          return;
+        }
+        parsed.ingredients.forEach(ensureIngredientPricesMap);
+        state.budgetTarget = Number(parsed.budgetTarget) || state.budgetTarget;
+        state.batchCooking = typeof parsed.batchCooking === 'boolean' ? parsed.batchCooking : state.batchCooking;
+        state.selectedSupermarkets = normalizeSupermarketSelection(parsed.selectedSupermarkets);
+        state.pantryStock = (parsed.pantryStock && typeof parsed.pantryStock === 'object') ? parsed.pantryStock : {};
+        state.ingredients = parsed.ingredients;
+        state.recipes = parsed.recipes;
+        state.plan = parsed.plan;
+        state.checkedItems = {};
+        saveState();
+        closeModal('modal-backup');
+        renderAll();
+        showToast('Datos importados y sincronizados');
+      } catch (err) {
+        showToast('Error al leer el JSON');
+      }
+    }
+
+    function resetFactoryData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state.checkedItems = {};
+      state.pantryStock = {};
+      state.shoppingSuperFilter = 'ALL';
+      state.budgetTarget = 65;
+      state.selectedSupermarkets = [...SUPERMARKETS];
+      state.batchCooking = true;
+      state.ingredients = JSON.parse(JSON.stringify(DEFAULT_INGREDIENTS)).map(ensureIngredientPricesMap);
+      state.recipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+      state.plan = createEmptyPlan(2);
+      runBudgetOptimizer(true);
+      renderAll();
+      showToast('Datos restaurados de fábrica');
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2400);
+    }
+
+    function setupPWA() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192"><rect width="192" height="192" rx="42" fill="#F3EFE6"/><path d="M36 135C24 126 24 108 39 105C51 102 57 114 54 126" fill="#6BB386" stroke="#1B241E" stroke-width="7" stroke-linecap="round"/><ellipse cx="90" cy="117" rx="45" ry="36" fill="#84C39B" stroke="#1B241E" stroke-width="7.5"/><ellipse cx="96" cy="123" rx="25.5" ry="19.5" fill="#E4F2E9"/><circle cx="132" cy="84" r="31.5" fill="#84C39B" stroke="#1B241E" stroke-width="7.5"/><circle cx="111" cy="60" r="10.2" fill="#6BB386" stroke="#1B241E" stroke-width="6.3"/><circle cx="153" cy="60" r="10.2" fill="#6BB386" stroke="#1B241E" stroke-width="6.3"/><ellipse cx="147" cy="91.5" rx="16.5" ry="12" fill="#E4F2E9"/><circle cx="130.5" cy="79.5" r="6" fill="#1B241E"/><circle cx="151.5" cy="79.5" r="6" fill="#1B241E"/><ellipse cx="157.5" cy="90" rx="6.9" ry="4.8" fill="#1B241E"/><path d="M148.5 97.5C153 101.4 160.5 101.4 165 97.5" stroke="#1B241E" stroke-width="5.4" stroke-linecap="round"/><ellipse cx="69" cy="144" rx="13.5" ry="7.8" fill="#6BB386" stroke="#1B241E" stroke-width="6"/><ellipse cx="114" cy="144" rx="13.5" ry="7.8" fill="#6BB386" stroke="#1B241E" stroke-width="6"/></svg>`;
+        const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+        const appleTouch = document.createElement('link');
+        appleTouch.rel = 'apple-touch-icon';
+        appleTouch.href = iconDataUrl;
+        document.head.appendChild(appleTouch);
+
+        const manifest = {
+          name: 'Mealott · Menú y Compra',
+          short_name: 'Mealott',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#F3EFE6',
+          theme_color: '#1A6B3C',
+          icons: [
+            {
+              src: iconDataUrl,
+              sizes: '192x192',
+              type: 'image/svg+xml',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = manifestUrl;
+        document.head.appendChild(manifestLink);
+
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          const swCode = `
+            const CACHE_NAME = 'mealbird-pwa-v1';
+            self.addEventListener('install', (e) => {
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', (e) => {
+              e.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(
+                caches.match(e.request).then((cached) => {
+                  if (cached) return cached;
+                  return fetch(e.request).then((res) => {
+                    if (res && res.status === 200 && res.type === 'basic') {
+                      const copy = res.clone();
+                      caches.open(CACHE_NAME).then((c) => c.put(e.request, copy));
+                    }
+                    return res;
+                  }).catch(() => cached);
+                })
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (err) {
+        console.warn('PWA setup skipped:', err);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setupPWA();
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
